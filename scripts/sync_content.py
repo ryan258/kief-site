@@ -45,7 +45,8 @@ def main():
         text = records[filename]
         text = re.sub(r'^# .+\n', '', text, count=1).lstrip()
         def source_link(match):
-            url = urlsplit(match[1])
+            label, href = match[1], match[2]
+            url = urlsplit(href)
             if url.scheme or url.netloc or not url.path or url.path.startswith('/'):
                 return match[0]
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(filename), unquote(url.path)))
@@ -55,11 +56,13 @@ def main():
                     target += '?' + url.query
                 if url.fragment:
                     target += '#' + url.fragment
-                return '](' + target + ')'
+                return '[' + label + '](' + target + ')'
             if resolved.startswith('archive/'):
-                return '](/history/)'
+                return '[' + label + '](/history/)'
+            if resolved.endswith('.md'):
+                return label  # source-repo document with no site page: keep the text, drop the dead link
             return match[0]
-        text = re.sub(r'\]\(([^)]+)\)', source_link, text)
+        text = re.sub(r'\[([^\]]*)\]\(([^)]+)\)', source_link, text)
         template = '\ntype = "learn"' if route == 'learn' else ''
         generated[SITE / 'content' / f'{route}.md'] = ('+++\ntitle = ' + json.dumps(title) + template + '\n+++\n\n' + text)
     spells = []
