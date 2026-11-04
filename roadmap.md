@@ -1,6 +1,18 @@
 # Kief companion roadmap
 
-## Current milestone: Every-page table controller
+## Current milestone: Candy Land tactical plays expansion & learning guide
+
+Implemented locally on 2026-11-04; see `VERIFICATION.md` for targeted checks. Publication is separate.
+
+- **Expanded Tactical Plays Directory (483 total):** Added 210 site-authored plays across three series:
+  - *Combos and showpieces (K-174–K-183):* 10 plays highlighting spell synergies (*Elementalism*, *Shape Water*, *Prestidigitation*, *Alter Self*), timer tricks, and table spotlight coordination.
+  - *Candy Land tactical scenarios (K-184–K-283):* 100 plays in ten themed groups (molasses/mire, peppermint/gumdrop heights, sweet-toothed monsters, poisoned confections, missing King and Princess, bargains with the sweet folk, hungry houses, camp/rest, Mr. Big in the twisted kingdom, dark fairytale finales).
+  - *Mr. Big Candy Land plays (MB-101–MB-200):* 100 companion plays in ten themed groups (sugar-road scouting, sweet-folk parley, snacks/safety, houses/hidey-holes, crossings, signals, touch-spell deliveries, camp care, danger protocol, cow showpieces), upholding companion safety, provisional 2024 Cat mechanics, and familiar ruling disclaimers.
+- **Candy Land Field Guide (`/candyland-guide/`):** "Learn 5.5e in Candy Land" six-session structured study guide mapping ten core 5.5e tabletop concepts directly to tactical plays, integrated into the sidebar navigation.
+- **Directory & Navigation Updates:** Updated tactical plays index (`/plays/`) with group navigation for all new collections; sidebar navigation extended with the Candy Land guide.
+- **Content Importer Robustness:** Upgraded `scripts/sync_content.py` link resolution to preserve link anchor text and cleanly strip dead markdown links pointing to external source-repo documents without dedicated site pages.
+
+## Previous milestone: Every-page table controller
 
 Implemented locally on 2026-10-14; see `VERIFICATION.md` for targeted checks. Publication is separate.
 

@@ -66,6 +66,21 @@
 - Remaining Mind Sliver/Light mentions in content are deliberate history of the swap; plays k-44, k-171, mb-94 correctly say Light is gone.
 - Rules rechecked against 5e24srd and D&D Beyond: Sorcerer L5 table, Font of Magic, Sorcerous Restoration, Draconic Resilience, 2024 Cat block (Climb 40, Darkvision 60), Web, Shape Water. No discrepancies.
 
+## 2026-11-04 — Mr. Big Candy Land plays (MB-101–MB-200)
+
+- Added exactly MB-101–MB-200 in ten groups of ten. Total: 283 Kief plays plus 200 Mr. Big plays, 483 directory cards. Existing routes unchanged.
+- Stats, telepathy, and touch delivery follow the provisional familiar notes; the familiar-ruling banner renders on every Mr. Big play.
+
+## 2026-11-04 — Candy Land plays (K-184–K-283) and learning guide
+
+- Added exactly K-184–K-283 in ten groups of ten. Total: 283 Kief plays plus 100 Mr. Big plays, 383 directory cards. Existing routes unchanged.
+- Added `content/candyland-guide.md` and a sidebar link.
+
+## 2026-11-04 — Combos and showpieces (K-174–K-183)
+
+- Added 10 Kief plays in the new "Combos and showpieces" group. Total: 183 Kief plays plus 100 Mr. Big plays, 283 directory cards. Existing play routes are unchanged.
+- Spell claims were written against `data/spells.json` (Elementalism, Shape Water, Prestidigitation, Minor Illusion, Mage Hand, Alter Self). Steam, slippery ice, darkness-based stealth, and contest allowances are marked as DM calls.
+
 ## 2026-10-07 — 101 additional Kief plays
 
 - Added exactly K-73–K-173, across eight groups. Total: 173 Kief plays plus 100 Mr. Big plays, 273 directory cards. Existing play routes remain intact.

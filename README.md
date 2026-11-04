@@ -20,6 +20,7 @@ The production site is deployed to GitHub Pages via GitHub Actions: <https://rya
 - Three session selections (combat, exploration, whimsy) with native selectors, direct play links, and separate browser storage; defaults remain readable without JavaScript.
 - Dashboard with situation-based turn guidance, core combat stats, and reaction reminders.
 - **Learn & play:** the imported beginner guide, foldable lessons and practice scenes, a four-step turn-resumption card, and 44px question-mark hints beside stats, resources, turn economy, and casting controls. Hover, keyboard focus, or tap opens a hint; Escape dismisses it. The learning page is precached for offline use after the first successful online load.
+- **Candy Land Field Guide:** Dedicated beginner and tabletop reference ("Learn 5.5e in Candy Land") offering a six-session learning path that connects ten fundamental 5.5e mechanics directly to practical Candy Land tactical plays, accessible from the main navigation rail.
 - **Ability Scores & Saving Throws Strip:** Persistent 6-card display directly on the dashboard for STR 8 (-1), DEX 14 (+2), CON 18 (+4 / Save +7), INT 9 (-1 / Adv), WIS 10 (+0 / Adv), and CHA 16 (+3 / Save +6 / Adv), highlighting proficient saves and Gnomish Cunning advantage.
 - **Skills, Passives & Proficiencies Quick Reference Card:** Expandable reference card on the front page detailing passive senses (Perception 10, Insight 13, Investigation 9), tool and weapon proficiencies, languages, and a complete 18-skill alphabetical grid with proficient skills (Arcana +2, History +2, Insight +3, Persuasion +6) tagged and highlighted. Includes a dedicated sticky combat-bar shortcut (`Stats & Skills ◈`) for instant jumping and auto-expansion.
 - HP, SP, 4/3/2 spell-slot, Hit Dice, Innate Sorcery, and origin-spell counters.
@@ -27,12 +28,12 @@ The production site is deployed to GitHub Pages via GitHub Actions: <https://rya
 - Once-per-Long-Rest SP restoration; confirmed Long Rest, damage/healing entry, concentration-save prompts, and one-step Undo.
 - **Interactive Cast Workflow:** choose spell, slot level, Metamagic, and free-cast/ritual sources; review pre-flight costs, concentration replacement, and Reaction consumption; confirm as an atomic, undoable transaction with table override support.
 - **Turn State Economy:** live tracking for Action, Bonus Action, Reaction, and slot usage; context switching between Kief's turn and off-turn with cross-reload persistence; enforcement of the 2024 one-slot-per-turn limit; manual adjustment pills.
-- Searchable 25-spell reference with casting, range/targets, components, duration, rolls/effects, scaling, cautions, and source links, plus a 273-play directory (173 Kief, 100 Mr. Big) with dynamic DM override disclaimers on provisional familiar mechanics.
+- Searchable 25-spell reference with casting, range/targets, components, duration, rolls/effects, scaling, cautions, and source links, plus a 483-play directory (283 Kief, 200 Mr. Big) with dynamic DM override disclaimers on provisional familiar mechanics.
 - **Full-Viewport Modal Dashboards:** Play and spell links open as native `<dialog class="card-modal">` windows expanding to fill the viewport leaving 20px margins, with a floating top-right `×` close button. Stacking support lets nested lookups peek underneath with depth offsets.
 - **D&D 5.5e Designer Spellbook Cards:** Full-dashboard presentation (`.spell-modal-layout`) featuring atmospheric art headers, spell badge rows (Level, School, Reaction/Action, Role, Concentration), italic flavor quotes with diamond dividers, body description with "ⓘ Note" callouts, Quick Use action tiles (Add/Cast, Copy Text, Share Link, Favorite), At a Glance specs table, Effect/Scaling cards, Target specifications, and cross-linked tactical plays.
 - **Unique 25-Spell WebP Artwork & Faint Card Covers:** Bespoke 1376×768 compressed WebP illustrations for all 25 spells (`static/spells/<slug>.webp`). Injected dynamically via `--spell-bg` into modal cards and displayed as subtle, atmospheric background covers on directory preview cards.
 - **Main Page Atmospheric Background Covers:** Dedicated high-resolution WebP landscapes across primary destinations (Dashboard, Spellbook, Tactical Plays, Familiar, Table Rules, Character) layered beneath deep radial vignettes with frosted translucent topbar glassmorphism.
-- **Scannable Play Dashboards:** Container-queried dashboard layout for all 273 plays (`.play-dash`), organizing content into a high-level lead pitch, primary action mechanics, table dialogue script, auto-detected spell mini-cards with quick stats, and foldable rules underneath.
+- **Scannable Play Dashboards:** Container-queried dashboard layout for all 483 plays (`.play-dash`), organizing content into a high-level lead pitch, primary action mechanics, table dialogue script, auto-detected spell mini-cards with quick stats, and foldable rules underneath.
 - **Glance-First Spellbook:** Spell cards present cast time, range, duration, and critical cautions immediately up front, tucking extended components, scaling, and backlinked plays into collapsible folds.
 - **Reference Dashboards & On-Page TOC:** Reference pages with 4+ sections automatically format as multi-column panel grids (`.ref-dash`) with an "ON THIS PAGE" chip navigation bar (`.toc`).
 - **Motor Accessibility & 44px Tap Targets:** Built for tabletop use and motor impairments (including Multiple Sclerosis): strict 44px minimum touch targets on all interactive controls, buttons, toggles, chips, quick tiles, and summaries, whole-card click surfaces on play directory cards, and non-reflowing inline link padding.
@@ -103,6 +104,18 @@ The canonical ruling is in `../kief/rules-arbitration.md`, imported into `/rulin
 Ryan selected Elementalism in place of Mind Sliver. The canonical character/spell records and site tactics reflect the swap; the prior DM discussion remains context. The Elementalism card reuses `static/spell-vignette.webp` as its illustration. Live D&D Beyond reconciliation is pending.
 
 Final cantrip choices on 2026-10-07: Shape Water replaces Light; Elementalism remains in place of Mind Sliver. Shape Water uses the DM-approved liquid scope. The Shape Water card also reuses the general spell vignette. Lighting tactics now require confirmed equipment or a teammate; live-sheet updates remain pending.
+
+## Mr. Big Candy Land plays — 2026-11-04
+
+Added MB-101 through MB-200 as site-authored plays for Mr. Big in ten groups: sugar-road scouting, sweet-folk parley, snacks and safety, houses and hidey-holes, bog/brook/bridge, messages and signals, touch-spell deliveries, camp and care, danger protocol, and cow showpieces. The directory now contains 283 Kief plays and 200 Mr. Big plays. They keep the existing Mr. Big format and the familiar-ruling banner, treat his stats, telepathy, and touch delivery as provisional, and put his safety and consent first; the two-line table text and summaries use the same laid-back voice as the newer Kief plays.
+
+## Candy Land plays and learning guide — 2026-11-04
+
+Added K-184 through K-283 as site-authored level-5 plays in ten groups built around the campaign premise (sticky roads, gumdrop heights, candy monsters, cursed treats, the missing King and Princess, bargains, hungry houses, camp, Mr. Big, and finales). Scenery from classic Candy Land is proposed practice material, not established campaign fact, and each play's "rule underneath" separates spell text from the DM's call. Also added `content/candyland-guide.md` ("Learn 5.5e in Candy Land"), a six-session study path that maps ten 5.5e ideas to specific plays; it is linked from the sidebar.
+
+## Combos and showpieces — 2026-11-04
+
+Added K-174 through K-183 as site-authored level-5 plays in a new group, "Combos and showpieces": steam and ice stagecraft with *Elementalism* and *Shape Water*, a one-hour ice timer, a two-cantrip alibi, a smoke-signal code, a *Prestidigitation* kitchen and lamplighter pair, a last-resort *Alter Self* claws play, and two table-craft plays (the spotlight draft and the callback). Each play separates what the spell text provides from what is the DM's call; no new rulings are claimed.
 
 ## 101 additional Kief plays — 2026-10-07
 
