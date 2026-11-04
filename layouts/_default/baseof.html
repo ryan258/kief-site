@@ -41,7 +41,7 @@
 <p class="eyebrow rail-label">CANDYLAND FIELD GUIDE</p>
 <nav aria-label="Main navigation">
 {{ $current := .RelPermalink }}
-{{ range slice (dict "url" "" "name" "Dashboard" "icon" "◈") (dict "url" "learn/" "name" "Learn & play" "icon" "?") (dict "url" "spellbook/" "name" "Spellbook" "icon" "✧") (dict "url" "plays/" "name" "Tactical plays" "icon" "⌘") (dict "url" "familiar/" "name" "Mr. Big" "icon" "♧") (dict "url" "rules/" "name" "Table rules" "icon" "☷") (dict "url" "character/" "name" "Character" "icon" "◇") }}
+{{ range slice (dict "url" "" "name" "Dashboard" "icon" "◈") (dict "url" "learn/" "name" "Learn & play" "icon" "?") (dict "url" "candyland-guide/" "name" "Candy Land guide" "icon" "✦") (dict "url" "spellbook/" "name" "Spellbook" "icon" "✧") (dict "url" "plays/" "name" "Tactical plays" "icon" "⌘") (dict "url" "familiar/" "name" "Mr. Big" "icon" "♧") (dict "url" "rules/" "name" "Table rules" "icon" "☷") (dict "url" "character/" "name" "Character" "icon" "◇") }}
 <a href="{{ .url | relURL }}" {{ if eq $current (.url | relURL) }}aria-current="page"{{ end }}><span aria-hidden="true">{{ .icon }}</span>{{ .name }}</a>
 {{ end }}
 </nav>

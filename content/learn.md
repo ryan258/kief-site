@@ -299,5 +299,7 @@ These are suggested phrases; they do not require configuring software or typing 
 | Familiar jobs and exposure limits | [Mr. Big’s greatest hits](/familiar/) |
 | Recorded rulings and unsettled interpretations | [Table rulings](/rulings/) |
 | Campaign setup still awaiting confirmation | [Campaign checks](/checks/) |
+| Next character milestones and level-up plans | [Growth plan](/growth/) |
+| Project milestones and campaign roadmap | Roadmap |
 
 Use the current root references for this campaign. The July export and archived level 7 material describe an earlier build.
