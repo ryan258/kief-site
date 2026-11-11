@@ -1,5 +1,5 @@
 /* Zero-dependency resilient storage engine: IndexedDB mirroring, persistent storage API, rolling snapshots, and undo persistence. */
-(function (root) {
+(function () {
   'use strict';
 
   const DB_NAME = 'kief-companion-v1';
@@ -211,6 +211,6 @@
     requestPersistence
   };
 
+  if (typeof window !== 'undefined') window.KiefStorage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.KiefStorage = api;
-})(globalThis);
+})();

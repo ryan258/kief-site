@@ -17,13 +17,94 @@
     } else toastTimer = setTimeout(() => { toast.textContent = ''; }, 6000);
   }
 
+  // Tracker dialogs also work in Safari versions without native dialog support.
+  // Play and spell reference links use their normal pages in those browsers.
+  let fallbackDialog = null;
+  function showTrackerDialog(dialog, opener = document.activeElement) {
+    if (!dialog) return;
+    dialog.returnValue = '';
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+      return;
+    }
+    if (fallbackDialog) return;
+    const title = dialog.querySelector('h2');
+    if (!title.id) title.id = `${dialog.id}-title`;
+    title.setAttribute('tabindex', '-1');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', title.id);
+    if (!dialog.classList.contains('fallback-dialog')) {
+      dialog.classList.add('fallback-dialog');
+      // Older Safari does not submit method="dialog" forms. These value
+      // buttons close them; the Cast and Import handlers still own their forms.
+      dialog.addEventListener('click', event => {
+        const button = event.target.closest('button[value]');
+        if (button && button.type === 'submit' && button.form?.getAttribute('method') === 'dialog') {
+          event.preventDefault();
+          closeTrackerDialog(dialog, button.value);
+        }
+      });
+      dialog.addEventListener('submit', event => event.preventDefault());
+    }
+    const background = [...document.body.children]
+      .filter(element => !element.matches('dialog, script'))
+      .map(element => [element, element.getAttribute('aria-hidden')]);
+    fallbackDialog = { dialog, title, opener, background };
+    document.documentElement.classList.add('fallback-dialog-open');
+    dialog.setAttribute('open', '');
+    dialog.scrollTop = 0;
+    title.focus();
+    for (const [element] of background) element.setAttribute('aria-hidden', 'true');
+  }
+  function closeTrackerDialog(dialog, value = '') {
+    if (!dialog) return;
+    if (fallbackDialog?.dialog !== dialog) {
+      dialog.close?.();
+      return;
+    }
+    const { opener, background } = fallbackDialog;
+    fallbackDialog = null;
+    dialog.returnValue = value;
+    dialog.removeAttribute('open');
+    document.documentElement.classList.remove('fallback-dialog-open');
+    for (const [element, hidden] of background) {
+      if (hidden === null) element.removeAttribute('aria-hidden');
+      else element.setAttribute('aria-hidden', hidden);
+    }
+    opener?.focus?.();
+    dialog.dispatchEvent(new Event('close'));
+  }
+  document.addEventListener('focusin', event => {
+    if (fallbackDialog && !fallbackDialog.dialog.contains(event.target)) fallbackDialog.title.focus();
+  });
+  document.addEventListener('keydown', event => {
+    if (!fallbackDialog || event.defaultPrevented) return;
+    const { dialog, title } = fallbackDialog;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeTrackerDialog(dialog);
+    } else if (event.key === 'Tab') {
+      const controls = [...dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')]
+        .filter(control => control.tabIndex >= 0 && !control.disabled && control.getClientRects().length);
+      const active = document.activeElement;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!first || (event.shiftKey ? active === first || active === title : active === last)) {
+        event.preventDefault();
+        ((event.shiftKey ? last : first) || title).focus();
+      }
+    }
+  });
+
   // Play and spell links open as stacked cards; the href stays a real page for no-JS, new tabs, and failures.
   const cards = [];
   const pages = new Map();
   let cardSequence = 0;
   let cardQueue = Promise.resolve();
   function cardTarget(link) {
-    if (!link || link.target || link.closest('[data-no-card]') || typeof HTMLDialogElement !== 'function') return null;
+    if (!link || link.target || link.closest('[data-no-card]') ||
+        typeof HTMLDialogElement !== 'function' || typeof HTMLDialogElement.prototype.showModal !== 'function') return null;
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin) return null;
     if (/\/plays\/(kief|mr-big)\/[^/]+\/$/.test(url.pathname) && !url.hash) return url;
@@ -85,13 +166,6 @@
         if (top) top.append(castBtn); else body.append(castBtn);
       }
     }
-    body.querySelectorAll('.action-cast').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const spellName = btn.dataset.castName;
-        card.close();
-        if (typeof openCast === 'function') openCast(spellName);
-      });
-    });
     body.querySelectorAll('.action-copy').forEach(btn => {
       btn.addEventListener('click', () => {
         if (navigator.clipboard) {
@@ -132,6 +206,12 @@
   let openCast = null;
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const castButton = event.target.closest('.action-cast');
+    if (castButton && openCast) {
+      castButton.closest('.card-modal')?.close();
+      openCast(castButton.dataset.castName, castButton);
+      return;
+    }
     const url = cardTarget(event.target.closest('a[href]'));
     if (!url) return;
     event.preventDefault();
@@ -222,7 +302,8 @@
       status.textContent = 'Default selections shown. Saved choices could not be loaded; combat counters are separate.';
     }
     fields.forEach(field => field.select.addEventListener('change', () => {
-      const selected = Object.fromEntries(fields.map(field => [field.kind, field.select.value]));
+      const selected = {};
+      for (const field of fields) selected[field.kind] = field.select.value;
       render(selected);
       try {
         localStorage.setItem(key, JSON.stringify(selected));
@@ -328,7 +409,8 @@
       if (savedUndo) {
         try {
           undoState = model.normalize(savedUndo);
-          if ($('#undo-change')) $('#undo-change').disabled = false;
+          $('#undo-change').disabled = false;
+          $('#dock-undo').disabled = false;
         } catch {}
       }
     }).catch(() => {});
@@ -357,10 +439,6 @@
       const glyph = button.querySelector('span[aria-hidden]');
       if (glyph) glyph.textContent = available ? '●' : '○';
     });
-    $$('[data-slot-count]').forEach(label => {
-      const slots = state.slots[label.dataset.slotCount];
-      label.textContent = `${slots.filter(Boolean).length}/${slots.length}`;
-    });
     $('#concentration').value = state.concentration;
     $('#innate-active').checked = state.innateActive;
     $('#reaction-ready').checked = state.reactionReady;
@@ -368,22 +446,22 @@
     if ($('#spell-dc')) $('#spell-dc').textContent = state.innateActive ? '15' : '14';
     if ($('#dc-note')) $('#dc-note').textContent = state.innateActive ? 'Sorcerer' : 'base';
     if ($('#attack-note')) $('#attack-note').textContent = state.innateActive ? 'Sorcerer adv.' : 'to hit';
-    $('#restore-sp').disabled = state.restored || state.sp === model.limits.sp;
-    $('#restore-sp').textContent = state.restored ? 'SP restoration used' : 'Short rest: recover SP';
     if ($('#short-rest-recover')) $('#short-rest-recover').disabled = state.restored || state.sp === model.limits.sp;
     if ($('#short-rest-status')) $('#short-rest-status').textContent = state.restored ? 'Sorcerous Restoration already used. It becomes available after a Long Rest.' : state.sp === model.limits.sp ? 'Sorcery Points are full. Sorcerous Restoration remains available.' : `Sorcerous Restoration can recover ${Math.min(2, model.limits.sp - state.sp)} SP (${state.sp}/5 now). Once per Long Rest.`;
     $('#save-state').textContent = saveNotice;
     $('#save-state').classList.toggle('warning', saveWarning);
     $('#recover-save').hidden = !invalidStored;
     $('#undo-change').disabled = !undoState;
-    $('#combat-hp').textContent = `${state.hp}/47 HP`;
-    $('#combat-focus').textContent = state.concentration || 'No concentration';
-    $('#combat-reaction').textContent = state.reactionReady ? 'Reaction ready' : 'Reaction spent';
+    $('#combat-hp').textContent = `${state.hp}/${model.limits.hp}`;
+    const focusStatus = state.concentration ? `Holding ${state.concentration}` : 'No concentration';
+    const reactionStatus = state.reactionReady ? 'Reaction ready' : 'Reaction spent';
+    $$('[data-concentration-status]').forEach(label => { label.textContent = focusStatus; });
+    $$('[data-reaction-status]').forEach(label => { label.textContent = reactionStatus; });
     if ($('#move-status')) $('#move-status').textContent = model.guidance(state, selectedSituation);
 
     const isKief = state.turnActive;
-    $('#combat-turn-label').textContent = isKief ? 'Kief’s turn' : 'Off-turn';
-    $('#combat-turn-btn').classList.toggle('off-turn', !isKief);
+    $('#dock-turn-state').textContent = isKief ? 'Kief' : 'Off-turn';
+    $$('[data-turn-context]').forEach(label => { label.textContent = isKief ? 'Kief’s turn' : 'Off-turn'; });
     $('#turn-label').textContent = isKief ? 'Kief’s turn' : 'Off-turn (another creature)';
     $('#toggle-turn-btn').classList.toggle('off-turn', !isKief);
 
@@ -397,24 +475,19 @@
     setPill('#turn-action', state.actionReady);
     setPill('#turn-bonus', state.bonusActionReady);
     setPill('#turn-reaction', state.reactionReady);
+    $('#turn-reaction').textContent = reactionStatus;
     setPill('#turn-slot', !state.slotSpentThisTurn);
-    setPill('#dock-action', state.actionReady);
-    setPill('#dock-bonus', state.bonusActionReady);
-    setPill('#combat-reaction', state.reactionReady);
-    if ($('#dock-slots')) $('#dock-slots').textContent = [1, 2, 3].map(level => state.slots[level].filter(Boolean).length).join(' / ');
-    if ($('#dock-sp')) $('#dock-sp').textContent = `${state.sp}/5 SP`;
+    $('#dock-slots').textContent = [1, 2, 3].map(level => state.slots[level].filter(Boolean).length).join(' / ');
     if ($('#dock-undo')) $('#dock-undo').disabled = !undoState;
     if ($('#controller-spell-dc')) $('#controller-spell-dc').textContent = `Spell DC ${state.innateActive ? '15 (Sorcerer)' : '14'}`;
-    if ($('#dock-gold')) $('#dock-gold').textContent = state.gold === null ? 'Gold unset' : `${state.gold} GP`;
-    const cowNames = { unknown: 'unset', beside: 'beside Kief', away: 'put away', scouting: 'on a task' };
-    if ($('#dock-cow')) $('#dock-cow').textContent = `Mr. Big ${state.cowHp === null ? cowNames[state.cowStatus] : `${state.cowHp} HP · ${cowNames[state.cowStatus]}`}`;
     for (const [id, value] of [['#controller-gold', state.gold ?? ''], ['#controller-cow-hp', state.cowHp ?? ''], ['#controller-cow-status', state.cowStatus]]) {
       const input = $(id);
       if (input && document.activeElement !== input) input.value = value;
     }
-    if ($('#dock-save')) {
-      $('#dock-save').textContent = saveWarning ? 'Tracking temporarily · open Resources & saves' : state.savedAt ? `Saved ${time(state.savedAt)}` : 'New session';
-      $('#dock-save').classList.toggle('warning', saveWarning);
+    const warning = $('#dock-save');
+    if (warning.hidden !== !saveWarning) {
+      warning.hidden = !saveWarning;
+      measureDock();
     }
   }
   function save(summary) {
@@ -452,7 +525,7 @@
     render();
   }
   function change(next, summary) {
-    undoState = structuredClone(state);
+    undoState = model.normalize(state);
     if ($('#toast button')) $('#toast').textContent = '';
     state = next.hp === 0 ? { ...next, concentration: '' } : next;
     $('#damage-result').textContent = ''; save(summary);
@@ -465,21 +538,41 @@
   }
   $('#undo-change').addEventListener('click', undo);
   $('#dock-undo')?.addEventListener('click', undo);
-  $('#apply-damage').addEventListener('click', () => {
-    const amount = Number($('#hp-amount').value);
+  const hpAmount = $('#hp-amount');
+  const hpAmountStatus = $('#hp-amount-status');
+  $$('[data-hp-step]').forEach(button => button.addEventListener('click', () => {
+    const value = Number(hpAmount.value);
+    const next = Math.max(0, (Number.isSafeInteger(value) && value > 0 ? value : 0) + Number(button.dataset.hpStep));
+    hpAmount.value = next ? String(next) : '';
+    hpAmountStatus.textContent = `Amount ${next}`;
+  }));
+  function recordDamage(amount) {
     try {
       const result = model.damage(state, amount);
-      change(result.state);
+      change(result.state, `Took ${amount} damage`);
       $('#damage-result').textContent = result.ended ? 'At 0 HP: concentration ended. Resolve death saves and massive damage at the table.' : result.dc ? `Concentration: make a CON save, +7 against DC ${result.dc}. On failure, clear concentration.` : 'Damage recorded.';
-    } catch (error) { notify(error.message); }
+      return true;
+    } catch (error) {
+      notify(error.message);
+      return false;
+    }
+  }
+  $('#apply-damage').addEventListener('click', () => {
+    if (recordDamage(Number(hpAmount.value))) {
+      hpAmount.value = '';
+      hpAmountStatus.textContent = '';
+    }
   });
   $('#apply-healing').addEventListener('click', () => {
-    const amount = Number($('#hp-amount').value);
+    const amount = Number(hpAmount.value);
     if (!Number.isInteger(amount) || amount < 1) { notify('Enter positive whole-number healing.'); return; }
-    change(model.adjust(state, 'hp', amount)); $('#damage-result').textContent = 'Healing recorded, up to 47 HP.';
+    change(model.adjust(state, 'hp', amount), `Healed ${amount} HP`);
+    hpAmount.value = '';
+    hpAmountStatus.textContent = '';
+    $('#damage-result').textContent = 'Healing recorded, up to 47 HP.';
   });
   const recovery = $('#recovery-dialog');
-  $('#recover-save').addEventListener('click', () => { recovery.returnValue = ''; recovery.showModal(); });
+  $('#recover-save').addEventListener('click', event => showTrackerDialog(recovery, event.currentTarget));
   recovery.addEventListener('close', () => {
     if (recovery.returnValue !== 'confirm') return;
     try { model.backupUnreadable(localStorage); }
@@ -489,7 +582,7 @@
   });
   let exportUrl = null;
   $('#export-dialog').addEventListener('close', () => { if (exportUrl) URL.revokeObjectURL(exportUrl); exportUrl = null; });
-  $('#export-save').addEventListener('click', () => {
+  $('#export-save').addEventListener('click', event => {
     const recoveryData = {};
     let stored = null, storageReadable = true;
     try {
@@ -503,9 +596,14 @@
     $('#export-text').value = text;
     exportUrl = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     $('#download-backup').href = exportUrl;
-    $('#export-dialog').showModal();
+    showTrackerDialog($('#export-dialog'), event.currentTarget);
   });
-  $$('[data-resource]').forEach(button => button.addEventListener('click', () => change(model.adjust(state, button.dataset.resource, Number(button.dataset.delta)))));
+  $$('[data-resource]').forEach(button => button.addEventListener('click', () => {
+    const { resource, delta } = button.dataset;
+    const amount = Number(delta);
+    if (resource === 'hp' && amount < 0) recordDamage(-amount);
+    else change(model.adjust(state, resource, amount));
+  }));
   $('#hp-input').addEventListener('change', event => {
     const input = event.target.value;
     const value = Number(input);
@@ -516,8 +614,8 @@
     change({ ...state, hp: value, concentration: value === 0 ? '' : state.concentration });
   });
   $$('[data-slot]').forEach(button => button.addEventListener('click', () => {
-    const slots = structuredClone(state.slots);
     const { slot, index } = button.dataset;
+    const slots = { ...state.slots, [slot]: [...state.slots[slot]] };
     slots[slot][index] = !slots[slot][index];
     change({ ...state, slots });
   }));
@@ -532,7 +630,6 @@
     change(model.startTurn(state));
     notify('Started new turn · Action, Bonus Action, Reaction, and slot limit ready.', () => undo());
   };
-  $('#new-turn')?.addEventListener('click', advanceTurn);
   $('#advance-turn-btn')?.addEventListener('click', advanceTurn);
 
   const toggleTurnContext = () => {
@@ -544,15 +641,10 @@
       notify('Switched to Kief’s turn.', () => undo());
     }
   };
-  $('#combat-turn-btn')?.addEventListener('click', toggleTurnContext);
   $('#toggle-turn-btn')?.addEventListener('click', toggleTurnContext);
 
   $('#turn-action')?.addEventListener('click', () => change({ ...state, actionReady: !state.actionReady }));
   $('#turn-bonus')?.addEventListener('click', () => change({ ...state, bonusActionReady: !state.bonusActionReady }));
-  $('#dock-action')?.addEventListener('click', () => change({ ...state, actionReady: !state.actionReady }, 'Action marker changed'));
-  $('#dock-bonus')?.addEventListener('click', () => change({ ...state, bonusActionReady: !state.bonusActionReady }, 'Bonus Action marker changed'));
-  $('#combat-reaction')?.addEventListener('click', () => change({ ...state, reactionReady: !state.reactionReady }, 'Reaction marker changed'));
-  $('#dock-next-turn')?.addEventListener('click', advanceTurn);
   $('#turn-reaction')?.addEventListener('click', () => change({ ...state, reactionReady: !state.reactionReady }));
   $('#turn-slot')?.addEventListener('click', () => {
     const nextSpent = !state.slotSpentThisTurn;
@@ -564,19 +656,17 @@
     const recovered = next.sp - state.sp;
     change(next); notify(`Recovered ${recovered} SP. Sorcerous Restoration is used until your next Long Rest.`);
   };
-  $('#restore-sp').addEventListener('click', recoverSorcery);
   $('#short-rest-recover')?.addEventListener('click', recoverSorcery);
-  $('#dock-short-rest')?.addEventListener('click', () => $('#short-rest-dialog').showModal());
+  $('#short-rest')?.addEventListener('click', event => showTrackerDialog($('#short-rest-dialog'), event.currentTarget));
   const dialog = $('#rest-dialog');
-  $('#long-rest').addEventListener('click', () => { dialog.returnValue = ''; dialog.showModal(); });
-  $('#dock-long-rest')?.addEventListener('click', () => { dialog.returnValue = ''; dialog.showModal(); });
+  $('#long-rest').addEventListener('click', event => showTrackerDialog(dialog, event.currentTarget));
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'confirm') return;
     if (invalidStored) {
       try { model.backupUnreadable(localStorage); }
       catch { notify('Old save could not be preserved. Export your tracking before resetting.'); return; }
     }
-    undoState = structuredClone(state);
+    undoState = model.normalize(state);
     invalidStored = false; state = model.longRest(state); $('#damage-result').textContent = ''; save();
     notify('New day · tracked resources restored.', () => {
       if (!undoState) return;
@@ -695,7 +785,7 @@
       }
     }
 
-    openCast = function (preset) {
+    openCast = function (preset, opener) {
       if (preset && model.spells[preset]) {
         castSpell.value = preset;
       } else if (!castSpell.value || !model.spells[castSpell.value]) {
@@ -704,20 +794,13 @@
       updateCastMethods(castSpell.value);
       castOverride.checked = false;
       updateCastPreview();
-      castDialog.showModal();
+      showTrackerDialog(castDialog, opener);
     };
 
-    $('#open-cast')?.addEventListener('click', () => openCast());
-    $('#combat-cast')?.addEventListener('click', () => openCast());
-    $('#combat-skills')?.addEventListener('click', () => {
-      const skillsRef = $('#skills-reference');
-      if (skillsRef) skillsRef.open = true;
-    });
-    if (typeof location !== 'undefined' && location.hash === '#skills-reference') {
-      const skillsRef = $('#skills-reference');
-      if (skillsRef) skillsRef.open = true;
-    }
-    $('#cast-cancel')?.addEventListener('click', () => castDialog.close());
+    $('#open-cast')?.addEventListener('click', event => openCast(null, event.currentTarget));
+    $('#combat-cast')?.addEventListener('click', event => openCast(null, event.currentTarget));
+    $$('[data-quick-cast]').forEach(button => button.addEventListener('click', () => openCast(button.dataset.quickCast, button)));
+    $('#cast-cancel')?.addEventListener('click', () => closeTrackerDialog(castDialog));
 
     castSpell?.addEventListener('change', () => {
       castOverride.checked = false;
@@ -752,7 +835,7 @@
       try {
         const result = model.cast(state, spellName, { method, slotLevel, metamagic, override });
         change(result.state);
-        castDialog.close();
+        closeTrackerDialog(castDialog);
         notify(result.summary, () => undo());
       } catch (err) {
         notify(err.message);
@@ -760,7 +843,7 @@
     });
 
     refreshOpenCast = () => {
-      if (castDialog.open) {
+      if (castDialog.open || fallbackDialog?.dialog === castDialog) {
         castOverride.checked = false;
         updateCastMethods(castSpell.value);
         updateCastPreview();
@@ -800,7 +883,8 @@
   function setWakeUi(on) {
     if (!wakeBtn) return;
     wakeBtn.classList.toggle('active', on);
-    wakeBtn.innerHTML = `<span class="wake-dot"></span>Table mode${on ? ': ON' : ''}`;
+    wakeBtn.innerHTML = `<span class="wake-dot"></span>Keep screen awake${on ? ': On' : ''}`;
+    wakeBtn.setAttribute('aria-pressed', String(on));
   }
 
   async function acquireWakeLock(silent = false) {
@@ -910,37 +994,70 @@
   function selectControllerPanel(name) {
     $$('[data-controller-panel]').forEach(panel => { panel.hidden = panel.dataset.controllerPanel !== name; });
     $$('[data-controller-tab]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.controllerTab === name)));
+    $('.table-sheet-body').scrollTop = 0;
   }
-  function closeController() {
+  function closeController(restoreFocus = true) {
     if (!tableSheet) return;
     flushPending();
     tableSheet.hidden = true;
     $$('[data-controller-open]').forEach(button => button.setAttribute('aria-expanded', 'false'));
-    controllerOpener?.focus();
+    if (restoreFocus) controllerOpener?.focus();
+    controllerOpener = null;
   }
   $$('[data-controller-open]').forEach(button => button.addEventListener('click', () => {
+    if (controllerOpener === button && !tableSheet.hidden) {
+      closeController();
+      return;
+    }
     controllerOpener = button;
-    selectControllerPanel(button.dataset.controllerOpen);
     tableSheet.hidden = false;
-    $$('[data-controller-open]').forEach(other => other.setAttribute('aria-expanded', 'true'));
-    $('#table-sheet-title')?.focus();
+    selectControllerPanel(button.dataset.controllerOpen);
+    $$('[data-controller-open]').forEach(other => other.setAttribute('aria-expanded', String(other === button)));
+    const target = button.dataset.controllerTarget && $(`#${button.dataset.controllerTarget}`);
+    if (target) {
+      const disclosure = target.closest('details');
+      if (disclosure) disclosure.open = true;
+      target.focus();
+      target.scrollIntoView({ block: 'start' });
+    } else $('#table-sheet-title').focus();
   }));
   $$('[data-controller-tab]').forEach(button => button.addEventListener('click', () => selectControllerPanel(button.dataset.controllerTab)));
-  $('#table-sheet-close')?.addEventListener('click', closeController);
+  $('#table-sheet-close')?.addEventListener('click', () => closeController());
+  function revealSkills() {
+    const skills = $('#skills-reference');
+    if (skills) skills.open = true;
+  }
+  $('[data-show-skills]')?.addEventListener('click', () => {
+    if (!$('#skills-reference')) return;
+    revealSkills();
+    closeController(false);
+  });
+  function revealSkillsAnchor() {
+    if (typeof location !== 'undefined' && location.hash === '#skills-reference') revealSkills();
+  }
+  addEventListener('hashchange', revealSkillsAnchor);
+  revealSkillsAnchor();
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.defaultPrevented && tableSheet && !tableSheet.hidden && !$('dialog[open]')) {
       closeController();
       event.preventDefault();
     }
   });
+  function measureDock() {
+    if (tableDock && document.documentElement && document.body) {
+      document.documentElement.style.setProperty('--table-dock-height', `${tableDock.getBoundingClientRect().height}px`);
+      document.documentElement.style.setProperty('--table-viewport-height', `${window.visualViewport?.height || window.innerHeight}px`);
+    }
+  }
   if (tableDock && document.documentElement && document.body) {
     tableDock.hidden = false;
     document.body.classList.add('controller-ready');
-    const measureDock = () => document.documentElement.style.setProperty('--table-dock-height', `${tableDock.getBoundingClientRect().height}px`);
     measureDock();
     if (typeof ResizeObserver === 'function') new ResizeObserver(measureDock).observe(tableDock);
-    else addEventListener('resize', measureDock);
+    addEventListener('resize', measureDock);
+    window.visualViewport?.addEventListener('resize', measureDock);
   }
+  $$('[data-tracker-control]').forEach(control => { control.hidden = false; });
 
   // Import / restore backup
   const importDialog = $('#import-dialog');
@@ -966,7 +1083,7 @@
       notify('Could not archive current save, so nothing was replaced. Export tracking first.');
       return false;
     }
-    undoState = structuredClone(state);
+    undoState = model.normalize(state);
     state = next;
     invalidStored = false;
     save(label);
@@ -994,14 +1111,14 @@
     }
   }
 
-  $('#import-save')?.addEventListener('click', () => {
+  $('#import-save')?.addEventListener('click', event => {
     parsedImportState = null;
     if (importFile) importFile.value = '';
     if (importText) importText.value = '';
     if (importPreview) importPreview.hidden = true;
     if (importError) importError.hidden = true;
     if (importConfirm) importConfirm.disabled = true;
-    importDialog?.showModal();
+    showTrackerDialog(importDialog, event.currentTarget);
   });
 
   importFile?.addEventListener('change', event => {
@@ -1028,11 +1145,11 @@
     checkImport(val);
   });
 
-  importCancel?.addEventListener('click', () => importDialog?.close());
+  importCancel?.addEventListener('click', () => closeTrackerDialog(importDialog));
 
   importConfirm?.addEventListener('click', () => {
     if (!parsedImportState || !replaceState(parsedImportState, 'Imported session backup', 'pre-import')) return;
-    importDialog?.close();
+    closeTrackerDialog(importDialog);
     notify('Backup restored successfully. Previous state archived in recovery storage.', () => undo());
   });
 
@@ -1040,15 +1157,17 @@
   const snapshotsDialog = $('#snapshots-dialog');
   const snapshotsList = $('#snapshots-list');
 
-  $('#snapshots-btn')?.addEventListener('click', async () => {
+  $('#snapshots-btn')?.addEventListener('click', async event => {
+    const opener = event.currentTarget;
     if (!storage || !snapshotsList) {
       notify('Session snapshot history requires IndexedDB support.');
       return;
     }
     // Same-origin pages (shared GitHub Pages host) can write this store: validate before display, render as text.
-    const list = (await storage.getSnapshots()).flatMap(item => {
-      try { return [{ ...item, state: model.normalize(item.state) }]; } catch { return []; }
-    });
+    const list = [];
+    for (const item of await storage.getSnapshots()) {
+      try { list.push({ ...item, state: model.normalize(item.state) }); } catch { /* skip invalid snapshots */ }
+    }
     snapshotsList.innerHTML = '';
     if (list.length === 0) {
       snapshotsList.innerHTML = `<div class="snapshots-empty">${idbAvailable ? 'No rolling snapshots recorded yet. Snapshots are automatically captured during table actions.' : 'Snapshot history is unavailable because IndexedDB could not be opened.'}</div>`;
@@ -1065,12 +1184,12 @@
       card.querySelector('.snapshot-details').textContent = `${s.hp}/${model.limits.hp} HP · ${s.sp}/${model.limits.sp} SP · Slots: ${slotSummary(s)}${s.concentration ? ` · Conc: ${s.concentration}` : ''}`;
       card.querySelector('button').addEventListener('click', () => {
         if (!replaceState(s, 'Restored snapshot', 'pre-snapshot')) return;
-        snapshotsDialog?.close();
+        closeTrackerDialog(snapshotsDialog);
         notify(`Restored snapshot from ${timeStr}. Previous state archived in recovery storage.`, () => undo());
       });
       snapshotsList.append(card);
     }
-    snapshotsDialog?.showModal();
+    showTrackerDialog(snapshotsDialog, opener);
   });
 
   render();

@@ -17,13 +17,16 @@
 <link rel="stylesheet" href="{{ $theme.RelPermalink }}">
 {{ $controllerStyle := resources.Get "table-controller.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $controllerStyle.RelPermalink }}">
-{{ $storage := resources.Get "storage.js" | fingerprint }}
+{{ $dialogStyle := resources.Get "dialog-fallback.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $dialogStyle.RelPermalink }}">
+{{ $browserJS := dict "target" "es2017" "minify" true "defines" (dict "module" "undefined") }}
+{{ $storage := resources.Get "storage.js" | js.Build $browserJS | fingerprint }}
 <script src="{{ $storage.RelPermalink }}" defer></script>
-{{ $state := resources.Get "state.js" | fingerprint }}
+{{ $state := resources.Get "state.js" | js.Build $browserJS | fingerprint }}
 <script src="{{ $state.RelPermalink }}" defer></script>
-{{ $js := resources.Get "app.js" | minify | fingerprint }}
+{{ $js := resources.Get "app.js" | js.Build $browserJS | fingerprint }}
 <script src="{{ $js.RelPermalink }}" defer></script>
-{{ $learning := resources.Get "learning.js" | minify | fingerprint }}
+{{ $learning := resources.Get "learning.js" | js.Build $browserJS | fingerprint }}
 <script src="{{ $learning.RelPermalink }}" defer></script>
 {{ $pageKey := "default" }}
 {{ if .IsHome }}
@@ -41,7 +44,7 @@
 <p class="eyebrow rail-label">CANDYLAND FIELD GUIDE</p>
 <nav aria-label="Main navigation">
 {{ $current := .RelPermalink }}
-{{ range slice (dict "url" "" "name" "Dashboard" "icon" "◈") (dict "url" "learn/" "name" "Learn & play" "icon" "?") (dict "url" "candyland-guide/" "name" "Candy Land guide" "icon" "✦") (dict "url" "spellbook/" "name" "Spellbook" "icon" "✧") (dict "url" "plays/" "name" "Tactical plays" "icon" "⌘") (dict "url" "familiar/" "name" "Mr. Big" "icon" "♧") (dict "url" "rules/" "name" "Table rules" "icon" "☷") (dict "url" "character/" "name" "Character" "icon" "◇") }}
+{{ range slice (dict "url" "" "name" "At the table" "icon" "◈") (dict "url" "learn/" "name" "Learn & play" "icon" "?") (dict "url" "candyland-guide/" "name" "Candy Land guide" "icon" "✦") (dict "url" "spellbook/" "name" "Spellbook" "icon" "✧") (dict "url" "plays/" "name" "Tactical plays" "icon" "⌘") (dict "url" "familiar/" "name" "Mr. Big" "icon" "♧") (dict "url" "rules/" "name" "Table rules" "icon" "☷") (dict "url" "character/" "name" "Character" "icon" "◇") }}
 <a href="{{ .url | relURL }}" {{ if eq $current (.url | relURL) }}aria-current="page"{{ end }}><span aria-hidden="true">{{ .icon }}</span>{{ .name }}</a>
 {{ end }}
 </nav>
@@ -65,14 +68,14 @@
 </aside>
 {{ $pageArt := partial "theme-art.html" . }}
 <div class="workspace" style="--page-art: url('{{ printf "pages/%s.webp" $pageArt | relURL }}');">
-<header class="topbar"><span><a class="topbar-home" href="{{ "" | relURL }}" aria-label="Dashboard">⌂</a> <span class="slash">/</span> SUGAR &amp; SHADOW <span class="slash">/</span> {{ if .IsHome }}DASHBOARD{{ else }}{{ .Title | upper }}{{ end }}</span><span class="local-indicator"><i></i> Personal tabletop companion</span></header>
+<header class="topbar"><span><a class="topbar-home" href="{{ "" | relURL }}" aria-label="At the table">⌂</a> <span class="slash">/</span> SUGAR &amp; SHADOW <span class="slash">/</span> {{ if .IsHome }}AT THE TABLE{{ else }}{{ .Title | upper }}{{ end }}</span><span class="local-indicator"><i></i> Personal tabletop companion</span></header>
 <main id="main" tabindex="-1">{{ block "main" . }}{{ end }}</main>
 <footer><div class="footer-wrap"><span>Built for a good turn, and getting everyone home. <a href="{{ "checks/" | relURL }}">Campaign checks</a> <a href="{{ "rulings/" | relURL }}">Table rulings</a> <a href="{{ "character/" | relURL }}">Character record</a></span><small class="footer-meta">Current local build. D&D Beyond sync pending. DM rulings govern play.</small></div></footer>
 </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 {{ partial "table-controller.html" . }}
-{{ $assets := slice ("" | relURL) $css.RelPermalink $theme.RelPermalink $controllerStyle.RelPermalink ("pages/candyland-night.webp" | relURL) $storage.RelPermalink $state.RelPermalink $js.RelPermalink $learning.RelPermalink ("learn/" | relURL) ("manifest.webmanifest" | relURL) ("icon.svg" | relURL) ("icon-192.png" | relURL) }}
+{{ $assets := slice ("" | relURL) $css.RelPermalink $theme.RelPermalink $controllerStyle.RelPermalink $dialogStyle.RelPermalink ("pages/candyland-night.webp" | relURL) $storage.RelPermalink $state.RelPermalink $js.RelPermalink $learning.RelPermalink ("learn/" | relURL) ("rules/" | relURL) ("manifest.webmanifest" | relURL) ("icon.svg" | relURL) ("icon-192.png" | relURL) }}
 {{ $artVersions := slice }}
 {{ range slice "candyland-spellbook" "candyland-crossroads" "candyland-mr-big" "candyland-lessons" "candyland-ledger" "candyland-tea" }}
   {{ range slice (printf "pages/%s.webp" .) (printf "pages/%s-480.webp" .) }}
@@ -80,8 +83,8 @@
     {{ $artVersions = $artVersions | append (readFile (printf "static/%s" .) | md5) }}
   {{ end }}
 {{ end }}
-{{ $learningVersion := printf "%s,%s" (site.GetPage "learn").RawContent (hugo.Data.learning_hints | jsonify) | md5 }}
-{{ $sw := resources.Get "sw.js" | resources.ExecuteAsTemplate "sw.js" (dict "assets" $assets "version" (printf "%s,%s,%s" (delimit $assets ",") $learningVersion (delimit $artVersions ",") | md5)) }}
+{{ $referenceVersion := printf "%s,%s,%s" (site.GetPage "learn").RawContent (site.GetPage "rules").RawContent (hugo.Data.learning_hints | jsonify) | md5 }}
+{{ $sw := resources.Get "sw.js" | resources.ExecuteAsTemplate "sw.js" (dict "assets" $assets "version" (printf "%s,%s,%s" (delimit $assets ",") $referenceVersion (delimit $artVersions ",") | md5)) }}
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('{{ $sw.RelPermalink }}').catch(() => {}));
 </script>

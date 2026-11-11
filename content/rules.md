@@ -2,50 +2,44 @@
 title = "Table rules"
 +++
 
-Candy Land campaign; level 5 build as of 2026-10-07 (cantrip swaps: Elementalism and Shape Water). This is a 2024 PHB build, pending confirmation that the DM uses that ruleset. D&D Beyond sync and starting inventory pending. Full choices: [character record](/character/).
-
-**47 HP · AC 15 (20 with Shield) · Speed 30 ft · Initiative +2**
-**Spell attack +6 · Save DC 14 · Constitution save +7**
-**Slots 4 / 3 / 2 · Sorcery Points 5 · Hit Dice 5d6**
-
-Innate Sorcery: Bonus Action, twice per Long Rest, 1 minute. Sorcerer save DC becomes **15**; Sorcerer spell attacks have advantage, still +6. Short Rest restoration: up to **2 SP**, once per Long Rest.
-
-
-## Choose one useful move
-
-Call the mechanics, give the party the result, then add one Kief sentence. These are defaults to consider, not a required rotation. Full sequences: [six signature plays](/greatest-hits/#six-signature-plays).
-
-| What you want | Familiar choice | Follow-through |
-| --- | --- | --- |
-| Give the party breathing room | Hypnotic Pattern; Careful for up to three allies if needed | Name affected enemies; let the party choose target order or escape |
-| Hold a route or doorway | Web with supported placement; keep allies outside | Name actually Restrained enemies; protect a clear route for allies |
-| Keep a successful spell working | Ray of Frost, Fire Bolt, Dodge, or an objective action | Say what your concentration is buying; attack unaffected threats |
-| Change one enemy’s next turn | Command: Approach, Drop, Flee, Grovel, or Halt | Coordinate the result on the enemy’s next turn; no concentration |
-| Help a teammate investigate or cross | Invisibility for concealment; Fly for a gap | Agree on return or landing; let the teammate lead |
-| Make a discovery or conversation memorable | Shape Water, Minor Illusion, Prestidigitation, or Elementalism | Offer one small effect, invite a teammate in, accept a quick ruling |
-
-If the save succeeds or the plan changes, use the fallback rather than automatically spending another slot. In an important fight, Innate Sorcery + an Action spell is a legal opening when both are available.
-
-## Emergencies and reactions
-
-| Trigger / need | Response |
-| --- | --- |
-| You are hit | Shield if AC 20 turns the hit into a miss; also works against Magic Missile |
-| Somebody falls | Feather Fall: Reaction, up to five falling creatures within 60 feet |
-| Dangerous visible component casting within 60 feet | Counterspell: Reaction, 3rd-level slot, enemy Constitution save |
-| You need to escape | Misty Step: Bonus Action, visible destination within 30 feet, self only; then cantrip or non-slot action |
-| A dangerous crowd needs damage now | Fireball; Careful protects up to three chosen creatures for 1 SP |
-
-Shield, Feather Fall, and Counterspell share one Reaction until your next turn starts. A Reaction on another creature’s turn has its own one-slot-per-turn limit; a Reaction on your turn shares your turn’s limit.
+- **47 max HP · AC 15 (20 with Shield) · Speed 30 ft · Initiative +2**
+- **Spell attack +6 · Spell save DC 14 · Constitution save +7**
+- **Slots 4 / 3 / 2 · Sorcery Points 5 · Hit Dice 5d6**
 
 ## Resume your turn
 
-1. What am I concentrating on, and is it still helping?
-2. What does the party need next: an opening, an objective action, damage, or safety?
-3. Choose the move; check available Action, Bonus Action, Reaction, slots, and SP.
-4. Say what changed and who can use it. Add the drawl afterward.
+> “What changed, and what does the party need from Kief?”
 
-“I’m holding the spell. You handle the door.” A successful opening stays useful even on a quiet turn.
+1. **Situation.** Get the latest from the table. Check whose turn it is.
+2. **Concentration.** Name the spell you’re holding and check whether it still helps.
+3. **Choice.** Pick [one useful move](#choose-one-useful-move). Check the action and resources it needs.
+4. **Update.** Say what changed and mark what you spent.
+
+If the tracker is out of reach, ask someone to read a spell or mark HP, slots, SP, concentration, and Reaction while you choose the move.
+
+## Emergencies and reactions
+
+- **You’re hit.** Use *Shield* if AC 20 turns the hit into a miss, or against Magic Missile.
+- **Someone falls.** Use *Feather Fall* on up to five falling creatures within 60 feet.
+- **You see a creature within 60 feet casting a dangerous spell with components.** *Counterspell* uses a 3rd-level slot and calls for the caster’s Constitution save.
+- **You take damage while concentrating.** Roll a Constitution save at **+7**. The DC is 10 or half the damage, whichever is higher, up to DC 30.
+- **You need to get out.** *Misty Step* teleports you to a visible space within 30 feet as a Bonus Action. It takes only you. Follow with a cantrip or an action that uses no slot.
+- **You need damage against a crowd.** Use *Fireball*. Add Careful Spell for 1 SP to protect up to three chosen creatures.
+
+Shield, Feather Fall, and Counterspell share one Reaction until your next turn starts. A Reaction on another creature’s turn has its own one-slot-per-turn limit; a Reaction on your turn shares your turn’s limit.
+
+## Choose one useful move
+
+- **Give the party breathing room.** Use *Hypnotic Pattern* and add Careful Spell for up to three allies if needed. Name affected enemies so the party can choose who to target or where to escape.
+- **Hold a route or doorway.** Place *Web* with support and leave allies a clear route. Say which enemies are Restrained.
+- **Keep your current spell working.** Try *Ray of Frost*, *Fire Bolt*, Dodge, or work on the objective. If attacking, aim at an unaffected threat. “I’m holding the spell. You handle the door.”
+- **Change one enemy’s next turn.** Use *Command* with Approach, Drop, Flee, Grovel, or Halt. Keep holding your current spell and coordinate what allies can do when Command takes effect.
+- **Help a teammate investigate or cross.** Use *Invisibility* for concealment or *Fly* for a gap. Agree on a return or landing before the teammate leads.
+- **Make a discovery or conversation memorable.** Try one small effect with *Shape Water*, *Minor Illusion*, *Prestidigitation*, or *Elementalism*. Invite a teammate in and accept a quick ruling.
+
+If the save succeeds or the plan changes, check the [six signature plays](/greatest-hits/#six-signature-plays) for a fallback.
+
+*Innate Sorcery* takes a Bonus Action. It lasts 1 minute and is available twice per Long Rest. For Sorcerer spells, save DC becomes **15** and spell attacks have advantage at **+6**. You can pair it with an Action spell on the same turn when both are available.
 
 ## Prepared spells
 
@@ -59,7 +53,7 @@ Shield, Feather Fall, and Counterspell share one Reaction until your next turn s
 ## Rules that prevent expensive mistakes
 
 - Concentrate on **one spell**. Web, Hypnotic Pattern, Fly, Invisibility, Fear, Alter Self, Dragon's Breath, and Detect Magic compete. Casting another concentration spell ends the first; ritual casting also requires concentration during the casting.
-- Concentration after damage: Constitution save, normally DC 10 or half damage, whichever is higher (2024 maximum DC 30). Kief has +7; on DC 10, rolls 1–2 fail.
+- With [Kief’s concentration save](#emergencies-and-reactions) of +7, rolls 1–2 fail against DC 10.
 - Spend at most **one spell slot to cast a spell on a turn**. Misty Step plus a cantrip is fine. Innate Sorcery plus an Action spell is fine. A Reaction spell on somebody else's turn is normally fine; a Reaction on your own turn still shares that turn's limit.
 - Only **one Reaction** until the start of your next turn: Shield, Feather Fall, and Counterspell compete.
 - Counterspell: see a creature within 60 feet casting with Verbal, Somatic, or Material components; it makes a Constitution save. Failure cancels the spell and wastes its casting action, but does not consume its spell slot. No automatic success against low-level spells.
@@ -75,6 +69,8 @@ Use Detect Magic and Speak with Animals as rituals when time allows. Shape Water
 
 Long Rest: restore HP to 47, slots to 4/3/2, SP to 5, Hit Dice to 5d6, Innate Sorcery to 2, Speak with Animals to 3 free casts, Find Familiar to 1 free cast; reset Sorcerous Restoration. Starting gear is still pending.
 
+Short Rest can restore up to **2 SP** through Sorcerous Restoration, once per Long Rest.
+
 > “Everybody breathe. Except you, Mr. Big. You're doing beautifully.”
 
 
@@ -86,7 +82,7 @@ Mr. Big is a physical, intelligent companion who can be summoned and put away. I
 
 The DM encourages wit and whimsy. Try a small creative effect, invite someone else into the scene, and keep resolution brief. Tricky use is permitted; the recorded guidance discourages spam without setting a numerical cap. Current choices are Elementalism and Shape Water; Mind Sliver and Silvery Barbs are not active spells. [Recorded guidance](/rulings/#campaign-direction-wit-and-whimsy).
 
-The current level 5 build is unchanged. Campaign ruleset, starting gear, and live-sheet reconciliation remain pending. Do not assume old magic items or consumables.
+The [level 5 character record](/character/) uses the 2024 Player’s Handbook. Campaign ruleset, starting gear, and live-sheet reconciliation remain pending. Check starting inventory before counting on a magic item or consumable.
 
 ## Shared rules reference
 

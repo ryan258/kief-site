@@ -31,6 +31,7 @@
   </div>
 
   <div class="spell-modal-layout" data-spell-bg="{{ $bg }}">
+    <button type="button" class="button primary action-cast spell-inline-cast" data-cast-name="{{ .name }}">Cast {{ .name }}</button>
     <header class="spell-hero">
       <div class="spell-hero-info">
         <div class="spell-hero-eyebrow"><span class="spell-glyph">{{ with $meta }}{{ .icon }}{{ else }}✨{{ end }}</span> • SPELLS</div>
@@ -96,9 +97,9 @@
             </div>
           </div>
           <div class="quick-use-grid">
-            <button type="button" class="quick-tile action-cast" data-cast-name="{{ .name }}">
+            <button type="button" class="quick-tile action-cast" data-cast-name="{{ .name }}" aria-label="Cast {{ .name }}">
               <span class="tile-icon">📖</span>
-              <span class="tile-label">Add to Spellbook</span>
+              <span class="tile-label">Cast spell</span>
             </button>
             <button type="button" class="quick-tile action-copy" data-copy-text="{{ .name }} ({{ if eq (int .level) 0 }}Cantrip{{ else }}Level {{ .level }}{{ end }}): {{ .job }} | Cast: {{ .casting }} | Range: {{ .range }} | Duration: {{ .duration }} | {{ .effect }}">
               <span class="tile-icon">📄</span>

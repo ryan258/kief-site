@@ -15,7 +15,7 @@ layouts/ + assets/ + imported data ───────────────
 browser localStorage + IndexedDB mirror ↔ validated session state ↔ table controller & dashboard reference
 ```
 
-Nine current Markdown records and one spell-reference JSON file are fingerprinted. Rules arbitration is also mirrored byte-for-byte into this directory. Edit shared character/rules material in `../kief`, then import; do not fix only the generated copies. Historical level-7 records, exports, and gear are excluded.
+Ten current Markdown records and one spell-reference JSON file are fingerprinted. Rules arbitration is also mirrored byte-for-byte into this directory. Edit shared character/rules material in `../kief`, then import; do not fix only the generated copies. Historical level-7 records, exports, and gear are excluded.
 
 The importer merges the character's eight cantrips and nine preparations with six curated subclass spells and two origin spells. It requires all 25 names to match the detailed shared spell references, rejects missing fields and duplicate names, and checks the current HP, AC, save/attack, slots/SP, Constitution save, speed, Innate Sorcery, and restoration expectations before writing. Markdown cross-links are rewritten to target site routes while preserving anchor fragments (`#...`). `--check` compares every expected output without writing. This remains a curated import, not an arbitrary character-sheet parser.
 
@@ -23,7 +23,7 @@ The dashboard limits and labels remain explicit in `assets/state.js` and `layout
 
 ## Runtime state
 
-`layouts/partials/table-controller.html` supplies one fixed bottom controller and expandable nonmodal sheet on every route, including individual plays. The dock exposes nine directly clickable spell slot buttons with synchronized glyphs (`●`/`○`), accessible labels, live count badges, and shortcuts for Short Rest (with modal SP recovery) and Long Rest confirmation. Existing resource/focus controls and dialogs are shared through `tracker-resources.html`, `tracker-focus.html`, and `tracker-dialogs.html`; all slot controls stay synchronized via shared data attributes. `assets/table-controller.css` keeps the bar fixed, sizes the sheet above it, and reserves page space using a measured CSS custom property. The dashboard retains its reference content and recommendations while live tracking lives in the shared controller.
+`layouts/partials/table-controller.html` supplies the fixed Cast, HP, Slots, Turn, and Undo bar and a nonmodal sheet on every route. Slot counts and HP come from the saved session. The Slots button opens the resource section at the spell-slot heading. The HP amount buttons edit a draft; the Damage and Heal buttons apply and clear that draft. Rests, save and screen settings, abilities, and familiar notes are in the sheet. A measured CSS custom property keeps the dock clear of page content.
 
 Version-1 saves retain the same key and core validation. Optional `gold` (nonnegative GP, at most two decimal places), `cowHp` (nonnegative whole-number note), and `cowStatus` (unknown/beside/away/scouting) default to unset/unknown when absent in old saves. They share mirroring, backups, Undo, and cross-tab synchronization. `longRest` restores Kief's resources while preserving these table notes; it does not infer familiar recovery or death.
 
@@ -49,7 +49,7 @@ Every change saves synchronously, so lifecycle guards on `visibilitychange` (hid
 
 ### Session selections (table enjoyment)
 
-The dashboard presents three curated session picks (Combat, Exploration, Whimsy) directly beneath the hero via `layouts/partials/session-picks.html` and `data/session_picks.json`.
+The dashboard presents three curated session picks (Combat, Exploration, Whimsy) below its live turn controls via `layouts/partials/session-picks.html` and `data/session_picks.json`.
 - **Decoupled browser preferences:** User choices are persisted under `kief-firelight.level5.session-picks.v1` in `localStorage`. They are strictly isolated from character combat state, rest resets, Undo history, and tracking import/export archives.
 - **Fail-safe resilience:** Default choices (e.g. *Pattern*, *The invisible scout*, *The Syrup Witness*) render statically and remain fully navigable without JavaScript. If stored JSON is unreadable, malformed, or missing, options fall back cleanly to defaults without throwing or corrupting valid tracking state. Write errors or quota blocks keep controls interactive for the active visit. Cross-tab storage updates synchronize live without resetting combat counters.
 - **Pure reference links:** Selecting an option immediately points its launch button to the corresponding play route. Activating a play simply opens its card modal; it does not cast spells or consume resources.
@@ -59,22 +59,22 @@ The dashboard presents three curated session picks (Combat, Exploration, Whimsy)
 
 Internal play and spell links retain real URLs. JavaScript intercepts eligible links and fetches/caches parsed pages. Each opening clones the cached nodes instead of moving them. Opens are serialized to avoid duplicate dialogs from overlapping fetches. Unique title IDs label each native dialog. A link to an already-open card closes cards above it; failed fetches and unsupported dialogs fall back to page navigation.
 
-Cards retain native Escape/close behavior. Browser Back still navigates page history; it is not a modal-stack control. Deep stacks and full screen-reader behavior need broader acceptance testing.
+Cards retain native Escape/close behavior. Browser Back still navigates page history; it is not a modal-stack control. Deep stacks and full screen-reader behavior need broader acceptance testing. The tracker builds its scripts for ES2017 and detects dialog support at runtime. On browsers without native dialogs, tracker forms use a locally styled modal with keyboard focus containment and restoration. Spell references use inline anchor targets.
 
 The play directory searches titles, summaries, groups, IDs, and rendered body text across all 483 plays (283 Kief, 200 Mr. Big). Spell search includes purpose, effects, components, and cautions. Query whitespace is normalized. First italic spell mentions are linked at build time, allowing whitespace across lines and apostrophe variants. Spell backlinks use the same matching pattern. This is formatting-dependent: unitalicized mentions are not guaranteed links or backlinks.
 
-The shared table dock provides sticky HP/concentration/Reaction/Action/Bonus/slots shortcuts and status on every route, while the dashboard retains its core stat strip, ability scores strip, and collapsible 18-skill reference card with a jump shortcut. Mobile presents resources in the dock and scrollable bottom sheet, compresses decorative hero artwork, and preserves 44px touch targets across all controls.
+The dashboard leads with a spoken turn-recovery prompt, live status, and common spell and Reaction shortcuts. The shortcuts seed the same cast preview as the dock. Opening a preview leaves the tracked resources available.
 
 ## Reading layouts and tabletop accessibility
 
 - **Dashboard Ability Scores & 18-Skill Quick Reference Card:**
   - Placed directly under the core combat stat strip in `layouts/index.html`.
   - **Ability Scores Strip (`.ability-strip`):** 6 responsive cards displaying STR 8 (-1), DEX 14 (+2), CON 18 (+4), INT 9 (-1), WIS 10 (+0), and CHA 16 (+3). Proficient saves (CON +7 and CHA +6) feature distinctive sage tags; mental saving throws note advantage from *Gnomish Cunning*.
-  - **Expandable Skills & Proficiencies Card (`<details class="skills-ref-card" id="skills-reference">`):** Native collapsible container (open by default) presenting:
+  - **Expandable character reference (`#skills-reference`):** Closed by default, with ability scores and the following references:
     - *Passive Senses:* Passive Perception (10), Passive Insight (13), and Passive Investigation (9).
     - *Proficiencies & Traits:* Saving throws, Calligrapher's Supplies, Simple Weapons, Common/Draconic/Gnomish languages, and *Gnomish Cunning*.
     - *Complete 18-Skill Grid:* Responsive 3-column alphabetical layout mapping each skill to its governing attribute and net modifier, with the four proficient skills (Arcana +2, History +2, Insight +3, Persuasion +6) highlighted via badges and stars.
-  - **Sticky Combat Bar Shortcut:** The persistent header bar includes a `Stats & Skills ◈` link that smoothly scrolls to and auto-expands the reference card via `assets/app.js`.
+  - **Skills shortcut:** The Abilities tab links to the dashboard disclosure and expands it.
 
 - **Candy Land Theme ("Sugar & Shadow") & Dark Fairytale Styling (`assets/candyland.css`):**
   - An overlay styling layer loaded alongside `style.scss`, minified and fingerprinted via Hugo Pipes.
@@ -114,7 +114,7 @@ A push to `main` triggers the existing deployment workflow. Local build success 
 
 `layouts/partials/learning-at-table.html` and `data/learning_hints.json` provide curated excerpts near table decisions. `learning-tip.html` renders a labeled native disclosure with a 44px summary and a lesson link. The independent `assets/learning.js` never reads or writes tracker state. It adds delegated hover/focus behavior, pointer travel into the explanation, viewport positioning, outside-click/Escape dismissal, anchor expansion, and before/after-print handling. Escape dismisses an open hint before a surrounding dialog. The native disclosure remains usable when JavaScript is unavailable.
 
-The base layout includes the fingerprinted learning script and `/learn/` in the service worker’s precache list. The guide content and curated hints also contribute to its cache version, invalidating offline learning content when either changes. The first online cache installation is required; this does not make unvisited linked reference pages available offline.
+The service worker precaches the learning guide and table rules after a successful online load. Both documents and the curated hints contribute to the cache version. Other linked reference pages may require a prior visit or a connection.
 
 ## Sugar & Shadow section artwork
 

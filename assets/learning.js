@@ -2,6 +2,7 @@
 (() => {
   // Native details remain usable without JavaScript. Enhance only reading and dismissal.
   const tips = () => [...document.querySelectorAll('.learning-tip')];
+  const supportsFocusVisible = typeof CSS !== 'undefined' && CSS.supports('selector(:focus-visible)');
   let leaveTimer;
   const closeTips = except => tips().forEach(tip => { if (tip !== except) tip.open = false; });
   function position(tip) {
@@ -41,7 +42,7 @@
   });
   document.addEventListener('focusin', event => {
     const tip = event.target.closest('.learning-tip');
-    if (tip && event.target.matches('summary:focus-visible')) {
+    if (supportsFocusVisible && tip && event.target.matches('summary:focus-visible')) {
       closeTips(tip);
       tip.open = true;
       position(tip);

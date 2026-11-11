@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const model = require('../assets/state.js');
 const storageEngine = require('../assets/storage.js');
 // Small DOM adapter for tracker event paths, not a browser/layout substitute.
-function harness(raw, failWrites = false, customStorage = storageEngine, referencePage = false, withSlotCopies = false) {
+function harness(raw, failWrites = false, customStorage = storageEngine, referencePage = false) {
   const nodes = new Map(), events = new Map(), stored = new Map();
   if (raw !== undefined) stored.set(model.key, raw);
   const initialText = {
@@ -40,46 +40,55 @@ function harness(raw, failWrites = false, customStorage = storageEngine, referen
         showModal() { this.open = true; },
         close() { this.open = false; },
         setAttribute(name, val) { attrs[name] = String(val); },
-        getAttribute(name) { return attrs[name] ?? null; }
+        getAttribute(name) { return attrs[name] ?? null; },
+        removeAttribute(name) { delete attrs[name]; }
       });
     }
     return nodes.get(id);
   }
   const storage = { get length() { return stored.size; }, key: index => [...stored.keys()][index], getItem: key => stored.get(key) ?? null, setItem(key, value) { if (failWrites) throw new Error('Quota'); stored.set(key, value); } };
-  const slotCopies = withSlotCopies ? ['#test-dock-slot', '#test-panel-slot'].map(id => {
-    const slot = node(id);
-    slot.dataset = { slot: '1', index: '0' };
-    slot.querySelector = () => node(`${id}-glyph`);
-    return slot;
-  }) : [];
-  const context = { document: { querySelector: id => id === '[data-directory]' || id === '#toast button' || (referencePage && ['#spell-dc', '#dc-note', '#attack-note', '#move-status'].includes(id)) ? null : node(id), querySelectorAll: selector => selector === '[data-slot]' ? slotCopies : [], addEventListener() {}, createElement: () => node('created') }, window: { KiefState: model, KiefStorage: customStorage }, Blob, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} }, localStorage: storage, structuredClone, clearTimeout() {}, setTimeout() {}, addEventListener: (type, fn) => events.set(type, fn), console };
+  const slot = node('#test-panel-slot');
+  slot.dataset = { slot: '1', index: '0' };
+  slot.querySelector = () => node('#test-panel-slot-glyph');
+  const steps = [-1, 1, 5, 10].map(amount => {
+    const button = node(`#hp-step-${amount}`);
+    button.dataset.hpStep = String(amount);
+    return button;
+  });
+  node('#quick-cast-shield').dataset.quickCast = 'Shield';
+  const lists = {
+    '[data-slot]': [slot],
+    '[data-hp-step]': steps,
+    '[data-quick-cast]': referencePage ? [] : [node('#quick-cast-shield')]
+  };
+  const context = { document: { querySelector: id => id === '[data-directory]' || id === '#toast button' || (referencePage && ['#spell-dc', '#dc-note', '#attack-note', '#move-status', '#skills-reference'].includes(id)) ? null : node(id), querySelectorAll: selector => lists[selector] || [], addEventListener() {}, createElement: () => node('created') }, window: { KiefState: model, KiefStorage: customStorage }, Blob, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} }, localStorage: storage, clearTimeout() {}, setTimeout() {}, addEventListener: (type, fn) => events.set(type, fn), console };
   vm.runInNewContext(fs.readFileSync(require.resolve('../assets/app.js'), 'utf8'), context);
   const fire = (id, type, value) => {
     const element = node(id); if (value !== undefined) element.value = value;
-    if (element.listeners[type]) element.listeners[type]({ target: element, preventDefault() {} });
+    return element.listeners[type]?.({ target: element, currentTarget: element, preventDefault() {} });
   };
   return { node, stored, fire, events, context };
 }
-test('dock slot spending/restoring and Undo keep the panel copy and accessible labels synchronized', () => {
-  const h = harness(JSON.stringify(model.fresh()), false, storageEngine, true, true);
-  h.fire('#test-dock-slot', 'click');
+test('slot spending, restoration, and Undo update the dock count and accessible slot label', () => {
+  const h = harness(JSON.stringify(model.fresh()), false, storageEngine, true);
+  h.fire('#test-panel-slot', 'click');
   assert.equal(JSON.parse(h.stored.get(model.key)).slots[1][0], false);
-  for (const id of ['#test-dock-slot', '#test-panel-slot']) {
-    assert.equal(h.node(id).getAttribute('aria-pressed'), 'false');
-    assert.match(h.node(id).getAttribute('aria-label'), /Restore level 1 spell slot 1 \(spent\)/);
-    assert.equal(h.node(`${id}-glyph`).textContent, '○');
-  }
-  h.fire('#test-dock-slot', 'click');
+  assert.equal(h.node('#dock-slots').textContent, '3 / 3 / 2');
+  assert.equal(h.node('#test-panel-slot').getAttribute('aria-pressed'), 'false');
+  assert.match(h.node('#test-panel-slot').getAttribute('aria-label'), /Restore level 1 spell slot 1 \(spent\)/);
+  assert.equal(h.node('#test-panel-slot-glyph').textContent, '○');
+  h.fire('#test-panel-slot', 'click');
   assert.equal(JSON.parse(h.stored.get(model.key)).slots[1][0], true);
+  assert.equal(h.node('#dock-slots').textContent, '4 / 3 / 2');
   h.fire('#dock-undo', 'click');
-  assert.equal(h.node('#test-dock-slot').getAttribute('aria-pressed'), 'false');
+  assert.equal(h.node('#dock-slots').textContent, '3 / 3 / 2');
   h.events.get('storage')({ key: model.key, newValue: JSON.stringify(model.fresh()) });
   assert.equal(h.node('#test-panel-slot').getAttribute('aria-pressed'), 'true');
-  assert.equal(h.node('#test-dock-slot-glyph').textContent, '●');
+  assert.equal(h.node('#test-panel-slot-glyph').textContent, '●');
 });
-test('dock rest shortcuts open the intended dialogs; short-rest recovery respects its limit', () => {
+test('rest controls open the intended dialogs; short-rest recovery respects its limit', () => {
   const h = harness(JSON.stringify({ ...model.fresh(), sp: 1, hp: 12, gold: 9, cowHp: 0 }));
-  h.fire('#dock-short-rest', 'click');
+  h.fire('#short-rest', 'click');
   assert.equal(h.node('#short-rest-dialog').open, true);
   assert.equal(JSON.parse(h.stored.get(model.key)).sp, 1);
   h.fire('#short-rest-recover', 'click');
@@ -90,7 +99,7 @@ test('dock rest shortcuts open the intended dialogs; short-rest recovery respect
   assert.equal(h.node('#short-rest-recover').disabled, true);
   h.fire('#short-rest-recover', 'click');
   assert.equal(JSON.parse(h.stored.get(model.key)).sp, 3);
-  h.fire('#dock-long-rest', 'click');
+  h.fire('#long-rest', 'click');
   assert.equal(h.node('#rest-dialog').open, true);
   assert.equal(JSON.parse(h.stored.get(model.key)).hp, 12);
   h.node('#rest-dialog').returnValue = 'cancel'; h.fire('#rest-dialog', 'close');
@@ -104,18 +113,19 @@ test('dock rest shortcuts open the intended dialogs; short-rest recovery respect
 });
 test('table dock works on reference pages, uses saved counters, and shares Undo and turn markers', () => {
   const h = harness(JSON.stringify({ ...model.fresh(), hp: 19 }), false, storageEngine, true);
-  assert.equal(h.node('#combat-hp').textContent, '19/47 HP');
-  h.fire('#dock-action', 'click');
+  assert.equal(h.node('#combat-hp').textContent, '19/47');
+  h.fire('#turn-action', 'click');
   assert.equal(JSON.parse(h.stored.get(model.key)).actionReady, false);
-  assert.equal(h.node('#dock-action').getAttribute('aria-pressed'), 'false');
-  h.fire('#dock-next-turn', 'click');
+  assert.equal(h.node('#turn-action').getAttribute('aria-pressed'), 'false');
+  h.fire('#advance-turn-btn', 'click');
   assert.equal(JSON.parse(h.stored.get(model.key)).actionReady, true);
   h.fire('#dock-undo', 'click');
   assert.equal(JSON.parse(h.stored.get(model.key)).actionReady, false);
   h.events.get('storage')({ key: model.key, newValue: JSON.stringify({ ...model.fresh(), hp: 31, gold: 10, cowHp: 2, cowStatus: 'beside' }) });
-  assert.equal(h.node('#combat-hp').textContent, '31/47 HP');
-  assert.equal(h.node('#dock-gold').textContent, '10 GP');
-  assert.equal(h.node('#dock-cow').textContent, 'Mr. Big 2 HP · beside Kief');
+  assert.equal(h.node('#combat-hp').textContent, '31/47');
+  assert.equal(h.node('#controller-gold').value, 10);
+  assert.equal(h.node('#controller-cow-hp').value, 2);
+  assert.equal(h.node('#controller-cow-status').value, 'beside');
   assert.equal(h.node('#dock-undo').disabled, true);
 });
 test('gold and companion controls save, reject invalid entries, preserve notes at rest, and undo', () => {
@@ -182,6 +192,24 @@ test('damage and undo restore concentration and saved HP; invalid amounts do not
   h.node('#hp-amount').value = '1.5'; h.fire('#apply-damage', 'click');
   assert.equal(JSON.parse(h.stored.get(model.key)).hp, 47);
 });
+test('tap-only HP steps accumulate without saving, apply once, and allow Undo', () => {
+  const raw = JSON.stringify({ ...model.fresh(), concentration: 'Fly' });
+  const h = harness(raw);
+  for (const step of [10, 5, 1, -1]) h.fire(`#hp-step-${step}`, 'click');
+  assert.equal(h.node('#hp-amount').value, '15');
+  assert.equal(h.stored.get(model.key), raw);
+  h.fire('#apply-damage', 'click');
+  assert.equal(h.node('#hp-amount').value, '');
+  assert.match(h.node('#damage-result').textContent, /DC 10/);
+  assert.equal(JSON.parse(h.stored.get(model.key)).hp, 32);
+  h.fire('#apply-damage', 'click');
+  assert.equal(JSON.parse(h.stored.get(model.key)).hp, 32);
+  h.fire('#hp-step-5', 'click');
+  h.fire('#apply-healing', 'click');
+  assert.equal(JSON.parse(h.stored.get(model.key)).hp, 37);
+  h.fire('#dock-undo', 'click');
+  assert.equal(JSON.parse(h.stored.get(model.key)).hp, 32);
+});
 test('canceled reset does nothing; a valid other-tab update invalidates undo', () => {
   const h = harness(JSON.stringify(model.fresh()));
   h.fire('#hp-input', 'change', '19');
@@ -234,6 +262,19 @@ test('cast workflow: spell selection, slot deduction, concentration replacement,
   assert.equal(restored.sp, 5);
   assert.equal(restored.concentration, 'Web');
 });
+test('dashboard reaction shortcut selects a spell without spending until confirmation', () => {
+  const raw = JSON.stringify(model.fresh());
+  const h = harness(raw);
+  h.fire('#quick-cast-shield', 'click');
+  assert.equal(h.node('#cast-dialog').open, true);
+  assert.equal(h.node('#cast-spell').value, 'Shield');
+  assert.equal(h.stored.get(model.key), raw);
+  h.node('#cast-method').value = '1';
+  h.fire('#cast-form', 'submit');
+  const saved = JSON.parse(h.stored.get(model.key));
+  assert.equal(saved.reactionReady, false);
+  assert.equal(saved.slots[1].filter(Boolean).length, 3);
+});
 
 test('cast workflow: reaction spell spending and resource override', () => {
   const h = harness(JSON.stringify({ ...model.fresh(), sp: 0 }));
@@ -272,7 +313,7 @@ test('turn state controller: turn advancement, manual pill overrides, and turn-a
   h.fire('#reaction-ready', 'change');
   let state = JSON.parse(h.stored.get(model.key));
   assert.equal(state.reactionReady, false);
-  assert.equal(h.node('#combat-reaction').textContent, 'Reaction spent');
+  assert.equal(h.node('#turn-reaction').textContent, 'Reaction spent');
   assert.equal(h.node('#turn-reaction').getAttribute('aria-pressed'), 'false');
   assert.ok(h.node('#turn-reaction').classList.contains('spent'));
 
@@ -574,8 +615,53 @@ test('snapshot history: skips entries that fail validation and renders summaries
     return { parts, innerHTML: '', querySelector: sel => (parts[sel] ??= { textContent: '', addEventListener() {} }) };
   };
   h.node('#snapshots-list').append = card => created.push(card);
-  await h.node('#snapshots-btn').listeners.click();
+  await h.fire('#snapshots-btn', 'click');
   assert.equal(created.length, 1);
   assert.equal(created[0].parts['.snapshot-summary'].textContent, '<img src=x onerror=alert(1)>');
   assert.match(created[0].parts['.snapshot-details'].textContent, /11\/47 HP/);
+});
+
+test('legacy dialog form safely cancels, confirms, saves, and undoes a long rest', () => {
+  const h = harness(JSON.stringify({ ...model.fresh(), hp: 12 }), false, null);
+  const dialog = h.node('#rest-dialog');
+  const title = h.node('#rest-title');
+  const opener = h.node('#long-rest');
+  const background = h.node('.shell');
+  const doc = h.context.document;
+  h.context.Event = Event;
+  Object.assign(doc, {
+    body: { children: [background] },
+    documentElement: h.node('html'),
+    activeElement: opener
+  });
+  dialog.id = 'rest-dialog';
+  delete dialog.showModal;
+  delete dialog.close;
+  dialog.querySelector = () => title;
+  dialog.dispatchEvent = event => dialog.listeners[event.type](event);
+  background.matches = () => false;
+  background.setAttribute('aria-hidden', 'false');
+  title.focus = () => { doc.activeElement = title; };
+  opener.focus = () => { doc.activeElement = opener; };
+  const click = value => {
+    let prevented = false;
+    const button = { type: 'submit', form: { getAttribute: () => 'dialog' }, value };
+    dialog.listeners.click({ target: { closest: () => button }, preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+  };
+  const hp = () => JSON.parse(h.stored.get(model.key)).hp;
+  h.fire('#long-rest', 'click');
+  assert.equal(dialog.getAttribute('open'), '');
+  assert.equal(doc.activeElement, title);
+  assert.equal(background.getAttribute('aria-hidden'), 'true');
+  click('cancel');
+  assert.equal(hp(), 12);
+  assert.equal(dialog.getAttribute('open'), null);
+  assert.equal(doc.activeElement, opener);
+  assert.equal(background.getAttribute('aria-hidden'), 'false');
+  h.fire('#long-rest', 'click');
+  click('confirm');
+  assert.equal(hp(), 47);
+  h.fire('#undo-change', 'click');
+  assert.equal(hp(), 12);
 });

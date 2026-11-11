@@ -1,0 +1,43 @@
+/* Keep tracker forms hidden even when the browser treats dialog as an unknown tag. */
+dialog:not([open]) { display: none; }
+
+html.fallback-dialog-open,
+html.fallback-dialog-open body { overflow: hidden; }
+
+html.fallback-dialog-open body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, .7);
+}
+
+dialog.fallback-dialog[open] {
+  display: block;
+  position: fixed;
+  top: 16px;
+  right: 0;
+  left: 0;
+  z-index: 101;
+  margin: 0 auto;
+  max-height: 80vh;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Spell links retain their full inline reference when opened as normal URLs. */
+.spell-inline-cast { display: none; }
+.card-grid .spell-card:target { grid-column: 1 / -1; }
+.card-grid .spell-card:target .card-link::after { content: none; }
+.card-grid .spell-card:target .spell-modal-layout { display: block; }
+.card-grid .spell-card:target .spell-card-preview,
+.card-grid .spell-card:target .spell-hero,
+.card-grid .spell-card:target .spell-card-tools { display: none; }
+.controller-ready .card-grid .spell-card:target .spell-inline-cast {
+  display: inline-flex;
+  margin-bottom: 16px;
+}

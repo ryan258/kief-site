@@ -1,5 +1,5 @@
 /* Shared pure state model; also exercised directly by Node's built-in test runner. */
-(function (root) {
+(function () {
   'use strict';
   const key = 'kief-firelight.level5.session.v1';
   const limits = { hp: 47, sp: 5, innate: 2, animals: 3, familiar: 1, hitDice: 5 };
@@ -318,6 +318,6 @@
     return normalize(parsed);
   }
   const api = { key, limits, concentrations, spells, fresh, normalize, adjust, restore, longRest, damage, guidance, backupUnreadable, validateBackup, previewCast, cast, startTurn, endTurn };
+  if (typeof window !== 'undefined') window.KiefState = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.KiefState = api;
-})(globalThis);
+})();
