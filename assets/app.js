@@ -159,7 +159,6 @@
         const castBtn = document.createElement('button');
         castBtn.type = 'button';
         castBtn.className = 'button primary cast-action-btn';
-        castBtn.style.cssText = 'margin-left: auto; font-size: 11px;';
         castBtn.textContent = `Cast ${spellName} ✧`;
         castBtn.addEventListener('click', () => { card.close(); openCast(spellName); });
         const top = body.querySelector('.card-top');

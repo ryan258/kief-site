@@ -40,12 +40,20 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="shell">
 <aside class="sidebar">
-<a class="brand" href="{{ "" | relURL }}"><span class="brand-mark" aria-hidden="true">✳</span><span>KIEF<span class="brand-sub">FIRELIGHT</span></span></a>
+<a class="brand" href="{{ "" | relURL }}"><span class="brand-mark ui-emoji" aria-hidden="true">🔥</span><span>KIEF<span class="brand-sub">FIRELIGHT</span></span></a>
 <p class="eyebrow rail-label">CANDYLAND FIELD GUIDE</p>
 <nav aria-label="Main navigation">
 {{ $current := .RelPermalink }}
-{{ range slice (dict "url" "" "name" "At the table" "icon" "◈") (dict "url" "learn/" "name" "Learn & play" "icon" "?") (dict "url" "candyland-guide/" "name" "Candy Land guide" "icon" "✦") (dict "url" "spellbook/" "name" "Spellbook" "icon" "✧") (dict "url" "plays/" "name" "Tactical plays" "icon" "⌘") (dict "url" "familiar/" "name" "Mr. Big" "icon" "♧") (dict "url" "rules/" "name" "Table rules" "icon" "☷") (dict "url" "character/" "name" "Character" "icon" "◇") }}
-<a href="{{ .url | relURL }}" {{ if eq $current (.url | relURL) }}aria-current="page"{{ end }}><span aria-hidden="true">{{ .icon }}</span>{{ .name }}</a>
+{{ range slice
+  (dict "url" "" "name" "At the table" "icon" "🍵")
+  (dict "url" "learn/" "name" "Learn & play" "icon" "📚")
+  (dict "url" "candyland-guide/" "name" "Candy Land guide" "icon" "🍬")
+  (dict "url" "spellbook/" "name" "Spellbook" "icon" "📖")
+  (dict "url" "plays/" "name" "Tactical plays" "icon" "🎲")
+  (dict "url" "familiar/" "name" "Mr. Big" "icon" "🐮")
+  (dict "url" "rules/" "name" "Table rules" "icon" "📜")
+  (dict "url" "character/" "name" "Character" "icon" "📋") }}
+<a href="{{ .url | relURL }}" {{ if eq $current (.url | relURL) }}aria-current="page"{{ end }}><span class="ui-emoji" aria-hidden="true">{{ .icon }}</span> {{ .name }}</a>
 {{ end }}
 </nav>
 <div class="rail-note">

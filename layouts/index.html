@@ -2,8 +2,8 @@
 
 <section class="panel table-home" aria-labelledby="table-home-title">
   <header class="table-home-heading">
-    <div><p>Kief Firelight · Level 5 Sorcerer</p><h1 id="table-home-title">At the table</h1></div>
-    <a class="button" href="{{ "rules/#resume-your-turn" | relURL }}">Turn reference</a>
+    <div><p>Kief Firelight · Level 5 Sorcerer</p><h1 id="table-home-title"><span class="ui-emoji" aria-hidden="true">🍵</span> At the table</h1></div>
+    <a class="button" href="{{ "rules/#resume-your-turn" | relURL }}"><span class="ui-emoji" aria-hidden="true">📜</span> Turn reference</a>
   </header>
   <div class="table-home-resume">
     <p>“What changed, and what does the party need from Kief?”</p>
@@ -15,12 +15,15 @@
   </div>
   <div class="table-quick-spells" data-tracker-control hidden>
     {{ range slice
-      (dict "title" "Common spells" "spells" (slice "Fire Bolt" "Ray of Frost" "Web" "Hypnotic Pattern"))
-      (dict "title" "Reactions" "spells" (slice "Shield" "Feather Fall" "Counterspell")) }}
+      (dict "title" "Common spells" "icon" "✨" "spells" (slice "Fire Bolt" "Ray of Frost" "Web" "Hypnotic Pattern"))
+      (dict "title" "Reactions" "icon" "⚡" "spells" (slice "Shield" "Feather Fall" "Counterspell")) }}
     <div>
-      <h2>{{ .title }}</h2>
+      <h2><span class="ui-emoji" aria-hidden="true">{{ .icon }}</span> {{ .title }}</h2>
       <div class="table-quick-options">
-        {{ range .spells }}<button type="button" data-quick-cast="{{ . }}" aria-label="Review casting {{ . }}">{{ . }}</button>{{ end }}
+        {{ range .spells }}
+        {{ $meta := index hugo.Data.spell_meta . }}
+        <button type="button" data-quick-cast="{{ . }}" aria-label="Review casting {{ . }}"><span class="ui-emoji" aria-hidden="true">{{ if eq . "Feather Fall" }}🕊️{{ else }}{{ with $meta }}{{ .icon }}{{ else }}✨{{ end }}{{ end }}</span> {{ . }}</button>
+        {{ end }}
       </div>
     </div>
     {{ end }}
@@ -164,7 +167,7 @@
 <div class="dashboard-grid">
 
 <div class="center-stack">
-<section class="panel turn-panel"><div class="section-heading"><div><p class="eyebrow">02 / YOUR NEXT MOVE</p><h2>Make their turn better.</h2></div><span class="spark" aria-hidden="true">✧</span></div>
+<section class="panel turn-panel"><div class="section-heading"><div><p class="eyebrow">02 / YOUR NEXT MOVE</p><h2>Make their turn better.</h2></div><span class="spark ui-emoji" aria-hidden="true">🎲</span></div>
 <div class="situation-tabs" role="group" aria-label="Choose a situation"><button class="selected" data-situation="crowd" aria-pressed="true">A crowd</button><button data-situation="ally" aria-pressed="false">An ally</button><button data-situation="caster" aria-pressed="false">A caster</button><button data-situation="holding" aria-pressed="false">Holding control</button></div>
 <div class="recommendation"><span id="move-tag" class="eyebrow">ACTION · 3RD LEVEL · CONCENTRATION</span><h3 id="move-title">Give everyone a moment.</h3><p id="move-body">Careful Hypnotic Pattern. Spend 1 SP to protect up to three allies. Mark affected enemies and tell the party to avoid damaging them; they are Charmed and Incapacitated, not Unconscious.</p><blockquote id="move-quote">“Let’s all take a moment. Them especially.”</blockquote></div>
 <p id="move-status" class="notice" role="status">Check resources and targets before acting.</p><p class="move-links"><a class="text-link" id="move-link" data-base="{{ "plays/kief/" | relURL }}" href="{{ "plays/kief/k-2/" | relURL }}">Open this play <span aria-hidden="true">↗</span></a><a class="text-link" href="{{ "plays/" | relURL }}">All {{ len (where site.RegularPages "Section" "plays") }} tactical plays <span aria-hidden="true">↗</span></a></p>
@@ -172,7 +175,7 @@
 
 </div>
 <div class="right-stack">
-<section class="panel familiar-panel"><img class="familiar-portrait" src="{{ "pages/candyland-mr-big-480.webp" | relURL }}" alt="" width="480" height="320" loading="lazy" decoding="async"><p class="eyebrow">MANAGEMENT IS PRESENT</p><div class="help-label"><h2>Mr. Big.</h2>{{ partial "learning-tip.html" "familiar" }}</div><p>Tiny cow. Physical companion.<br>Entirely silent. Very involved.</p><div class="familiar-stats"><span><strong>12</strong>AC</span><span><strong>2</strong>HP</span><span><strong>40′</strong>speed / climb</span></div><a class="text-link" href="{{ "familiar/" | relURL }}">Consult management ↗</a><p class="fine-print">Intelligent; will not willingly sacrifice himself. Death is permanent loss and harms Kief. Displayed Cat stats are proposed; form, mechanics, and summoning pending.</p></section></div>
+<section class="panel familiar-panel"><img class="familiar-portrait" src="{{ "pages/candyland-mr-big-480.webp" | relURL }}" alt="" width="480" height="320" loading="lazy" decoding="async"><p class="eyebrow">MANAGEMENT IS PRESENT</p><div class="help-label"><h2><span class="ui-emoji" aria-hidden="true">🐮</span> Mr. Big.</h2>{{ partial "learning-tip.html" "familiar" }}</div><p>Tiny cow. Physical companion.<br>Entirely silent. Very involved.</p><div class="familiar-stats"><span><strong>12</strong>AC</span><span><strong>2</strong>HP</span><span><strong>40′</strong>speed / climb</span></div><a class="text-link" href="{{ "familiar/" | relURL }}">Consult management ↗</a><p class="fine-print">Intelligent; will not willingly sacrifice himself. Death is permanent loss and harms Kief. Displayed Cat stats are proposed; form, mechanics, and summoning pending.</p></section></div>
 </div>
 {{ partial "session-picks.html" . }}
 {{ partial "learning-at-table.html" . }}

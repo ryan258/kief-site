@@ -1,10 +1,10 @@
 <section class="table-sheet" id="table-sheet" aria-labelledby="table-sheet-title" hidden>
-  <header class="table-sheet-header"><h2 id="table-sheet-title" tabindex="-1">Table controls</h2><button type="button" id="table-sheet-close" aria-label="Close table controls">Close</button></header>
+  <header class="table-sheet-header"><h2 id="table-sheet-title" tabindex="-1"><span class="ui-emoji" aria-hidden="true">🎲</span> Table controls</h2><button type="button" id="table-sheet-close" aria-label="Close table controls">Close</button></header>
   <nav class="table-sheet-tabs" aria-label="Controller sections">
-    <button type="button" data-controller-tab="resources" aria-pressed="true">HP &amp; slots</button>
-    <button type="button" data-controller-tab="focus" aria-pressed="false">Turn &amp; focus</button>
-    <button type="button" data-controller-tab="abilities" aria-pressed="false">Abilities</button>
-    <button type="button" data-controller-tab="companion" aria-pressed="false">Gold &amp; Mr. Big</button>
+    <button type="button" data-controller-tab="resources" aria-pressed="true"><span class="ui-emoji" aria-hidden="true">❤️</span> HP &amp; slots</button>
+    <button type="button" data-controller-tab="focus" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">🎯</span> Turn &amp; focus</button>
+    <button type="button" data-controller-tab="abilities" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">🎲</span> Abilities</button>
+    <button type="button" data-controller-tab="companion" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">🐮</span> Gold &amp; Mr. Big</button>
   </nav>
   <div class="table-sheet-body">
     <div data-controller-panel="resources">{{ partial "tracker-resources.html" . }}</div>
@@ -28,13 +28,13 @@
   </div>
 </section>
 <nav class="table-dock" id="table-dock" aria-label="Kief’s table controller" hidden>
-  <button type="button" id="dock-save" data-controller-open="resources" data-controller-target="save-state" aria-controls="table-sheet" aria-expanded="false" hidden>Save warning · Review tracking</button>
+  <button type="button" id="dock-save" data-controller-open="resources" data-controller-target="save-state" aria-controls="table-sheet" aria-expanded="false" hidden><span class="ui-emoji" aria-hidden="true">⚠️</span> Save warning · Review tracking</button>
   <div class="table-dock-row">
-    <button type="button" id="combat-cast" class="primary">Cast</button>
-    <button type="button" data-controller-open="resources" aria-controls="table-sheet" aria-expanded="false">HP <span class="dock-detail" id="combat-hp">47/47</span></button>
-    <button type="button" data-controller-open="resources" data-controller-target="slots-title" aria-controls="table-sheet" aria-expanded="false">Slots <span class="dock-detail" id="dock-slots">4 / 3 / 2</span></button>
-    <button type="button" data-controller-open="focus" aria-controls="table-sheet" aria-expanded="false">Turn <span class="dock-detail" id="dock-turn-state">Kief</span></button>
-    <button type="button" id="dock-undo" aria-label="Undo last tracker change" disabled>Undo</button>
+    <button type="button" id="combat-cast" class="primary"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">✨</span> Cast</span></button>
+    <button type="button" data-controller-open="resources" aria-controls="table-sheet" aria-expanded="false"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">❤️</span> HP</span> <span class="dock-detail" id="combat-hp">47/47</span></button>
+    <button type="button" data-controller-open="resources" data-controller-target="slots-title" aria-controls="table-sheet" aria-expanded="false"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">🔮</span> Slots</span> <span class="dock-detail" id="dock-slots">4 / 3 / 2</span></button>
+    <button type="button" data-controller-open="focus" aria-controls="table-sheet" aria-expanded="false"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">⏳</span> Turn</span> <span class="dock-detail" id="dock-turn-state">Kief</span></button>
+    <button type="button" id="dock-undo" aria-label="Undo last tracker change" disabled><span class="dock-label"><span class="ui-emoji" aria-hidden="true">↩️</span> Undo</span></button>
   </div>
 </nav>
 {{ partial "tracker-dialogs.html" . }}

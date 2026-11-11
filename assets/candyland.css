@@ -277,7 +277,7 @@ footer>a { color: var(--mint); }
   .page-heading:has(.theme-scene) > .button { grid-column: 1 / -1; }
   .theme-scene { grid-row: 1 / span 2; border-radius: 12px 4px; }
   .theme-scene img { height: 94px; object-position: 70% 50%; }
-  .page-heading:has(.theme-scene) h1 { font-size: clamp(26px, 7vw, 36px); }
+  .page-heading:has(.theme-scene) h1 { font-size: clamp(1.875rem, 7vw, 2.625rem); }
   .familiar-portrait { width: calc(100% + 36px); margin: -18px -18px 18px; height: 120px; }
   .playbook-hero-quote .theme-scene { display: none; }
 }
