@@ -451,13 +451,14 @@
     $('#save-state').classList.toggle('warning', saveWarning);
     $('#recover-save').hidden = !invalidStored;
     $('#undo-change').disabled = !undoState;
-    $('#combat-hp').textContent = `${state.hp}/${model.limits.hp}`;
+    $('#combat-hp').textContent = `${state.hp}/${model.limits.hp}${state.tempHp ? ` +${state.tempHp}` : ''}`;
     const focusStatus = state.concentration ? `Holding ${state.concentration}` : 'No concentration';
     const reactionStatus = state.reactionReady ? 'Reaction ready' : 'Reaction spent';
     $$('[data-concentration-status]').forEach(label => { label.textContent = focusStatus; });
     $$('[data-reaction-status]').forEach(label => { label.textContent = reactionStatus; });
     if ($('#move-status')) $('#move-status').textContent = model.guidance(state, selectedSituation);
 
+    renderRules();
     const isKief = state.turnActive;
     $('#dock-turn-state').textContent = isKief ? 'Kief' : 'Off-turn';
     $$('[data-turn-context]').forEach(label => { label.textContent = isKief ? 'Kief’s turn' : 'Off-turn'; });
@@ -476,7 +477,7 @@
     setPill('#turn-reaction', state.reactionReady);
     $('#turn-reaction').textContent = reactionStatus;
     setPill('#turn-slot', !state.slotSpentThisTurn);
-    $('#dock-slots').textContent = [1, 2, 3].map(level => state.slots[level].filter(Boolean).length).join(' / ');
+    $('#dock-slots').textContent = [1, 2, 3].map(level => state.slots[level].filter(Boolean).length + state.created[level]).join(' / ');
     if ($('#dock-undo')) $('#dock-undo').disabled = !undoState;
     if ($('#controller-spell-dc')) $('#controller-spell-dc').textContent = `Spell DC ${state.innateActive ? '15 (Sorcerer)' : '14'}`;
     for (const [id, value] of [['#controller-gold', state.gold ?? ''], ['#controller-cow-hp', state.cowHp ?? ''], ['#controller-cow-status', state.cowStatus]]) {
@@ -547,9 +548,12 @@
   }));
   function recordDamage(amount) {
     try {
-      const result = model.damage(state, amount);
+      const crit = Boolean($('#damage-crit')?.checked);
+      const result = model.damage(state, amount, { crit });
       change(result.state, `Took ${amount} damage`);
-      $('#damage-result').textContent = result.ended ? 'At 0 HP: concentration ended. Resolve death saves and massive damage at the table.' : result.dc ? `Concentration: make a CON save, +7 against DC ${result.dc}. On failure, clear concentration.` : 'Damage recorded.';
+      if ($('#damage-crit')) $('#damage-crit').checked = false;
+      const soaked = result.absorbed ? ` ${result.absorbed} absorbed by temporary HP.` : '';
+      $('#damage-result').textContent = result.dead ? 'Massive damage or three failed death saves: Kief is dead. Talk with the DM.' : result.deathFailure ? `Hit at 0 HP: death-save failure marked${crit ? ' ×2 (critical)' : ''}.` : result.state.hp === 0 ? `At 0 HP: Kief falls unconscious and begins death saves.${result.ended ? ' Concentration ended.' : ''}` : result.dc ? `Concentration: make a CON save, +7 against DC ${result.dc}. On failure, clear concentration.${soaked}` : `Damage recorded.${soaked}`;
       return true;
     } catch (error) {
       notify(error.message);
@@ -610,7 +614,7 @@
       notify('Enter a whole number from 0 to 47.'); render(); return;
     }
     if (value === state.hp) return;
-    change({ ...state, hp: value, concentration: value === 0 ? '' : state.concentration });
+    change(model.setHp(state, value));
   });
   $$('[data-slot]').forEach(button => button.addEventListener('click', () => {
     const { slot, index } = button.dataset;
@@ -674,6 +678,125 @@
     dialog.returnValue = '';
   });
 
+  // ---- 5.5e table rules: temp HP, death saves, Exhaustion, Font of Magic, Innate Sorcery, Hit Dice, dice ----
+  const ordinal = n => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : 'rd'}`;
+  function renderRules() {
+    const down = model.deathStatus(state);
+    const deathPanel = $('#death-panel');
+    if (deathPanel) deathPanel.hidden = down === null;
+    if (down && $('#death-status')) $('#death-status').textContent = down === 'dead' ? 'Kief has died. Talk with the DM about what happens next.' : down === 'stable' ? 'Stable at 0 HP: unconscious but no longer dying. Healing or 1d4 hours of rest brings Kief back.' : `Dying · ${state.deathSaves.s} of 3 successes · ${state.deathSaves.f} of 3 failures`;
+    if ($('#temp-hp-value')) $('#temp-hp-value').textContent = String(state.tempHp);
+    const fx = model.exhaustionEffects(state.exhaustion);
+    if ($('#exhaustion-value')) $('#exhaustion-value').textContent = String(state.exhaustion);
+    if ($('#exhaustion-effects')) $('#exhaustion-effects').textContent = fx.dead ? 'Level 6: Kief dies' : state.exhaustion ? `${fx.d20} to every d20 Test · Speed ${fx.speed} ft` : 'No penalty';
+    const made = [1, 2, 3].filter(level => state.created[level] > 0).map(level => `${state.created[level]}× ${ordinal(level)}`);
+    if ($('#created-status')) $('#created-status').textContent = made.length ? `Created, ends at Long Rest: ${made.join(', ')}.` : 'No created slots.';
+    $$('[data-font-convert]').forEach(button => { button.disabled = !model.hasSlot(state, Number(button.dataset.fontConvert)) || state.sp + Number(button.dataset.fontConvert) > model.limits.sp; });
+    $$('[data-font-create]').forEach(button => { button.disabled = state.sp < model.slotCost[button.dataset.fontCreate]; });
+    if ($('#innate-activate')) $('#innate-activate').disabled = state.innateActive || state.innate < 1;
+    if ($('#roll-note')) $('#roll-note').textContent = `Spell save DC ${state.innateActive ? 15 : 14}${state.innateActive ? ' (Innate Sorcery)' : ''}${fx.d20 ? ` · Exhaustion ${fx.d20} applied to d20 Tests` : ''}`;
+  }
+  function attempt(action, summary, message = summary) {
+    try {
+      const next = action();
+      change(next, summary);
+      notify(message);
+      return true;
+    } catch (error) {
+      notify(error.message);
+      return false;
+    }
+  }
+  $('#temp-hp-gain')?.addEventListener('click', () => {
+    const amount = Number($('#temp-hp-input').value);
+    if (!Number.isInteger(amount) || amount < 1) { notify('Enter temporary HP of 1 or more.'); return; }
+    if (attempt(() => model.gainTempHp(state, amount), `Temporary HP ${amount}`, state.tempHp >= amount ? `Kept your ${state.tempHp} temporary HP; they do not stack.` : `Temporary HP now ${amount}.`)) $('#temp-hp-input').value = '';
+  });
+  $('#temp-hp-clear')?.addEventListener('click', () => change({ ...state, tempHp: 0 }, 'Cleared temporary HP'));
+  $$('[data-exhaustion]').forEach(button => button.addEventListener('click', () => attempt(() => model.setExhaustion(state, Math.max(0, Math.min(6, state.exhaustion + Number(button.dataset.exhaustion)))), 'Exhaustion changed', state.exhaustion + Number(button.dataset.exhaustion) >= 6 ? 'Exhaustion 6: Kief dies. Talk with the DM.' : 'Exhaustion updated.')));
+  $$('[data-death]').forEach(button => button.addEventListener('click', () => attempt(() => model.deathSave(state, Number(button.dataset.death)), 'Death save')));
+  $('#death-roll')?.addEventListener('click', () => {
+    try {
+      const r = model.rollD20(0, { exhaustion: state.exhaustion });
+      const outcome = r.natural === 20 ? 20 : r.natural === 1 ? 1 : r.total >= 10 ? 10 : 9;
+      change(model.deathSave(state, outcome), 'Death save');
+      notify(`Death save: ${r.kept}${r.penalty ? ` ${r.penalty}` : ''} = ${r.total}${r.natural === 20 ? '. Natural 20: back up with 1 HP!' : r.natural === 1 ? '. Natural 1: two failures.' : r.total >= 10 ? '. Success.' : '. Failure.'}`);
+    } catch (error) { notify(error.message); }
+  });
+  $$('[data-font-convert]').forEach(button => button.addEventListener('click', () => { const level = Number(button.dataset.fontConvert); attempt(() => model.convertSlot(state, level), `Converted a ${ordinal(level)}-level slot`, `Spent a ${ordinal(level)}-level slot for ${level} Sorcery Point${level > 1 ? 's' : ''}.`); }));
+  $$('[data-font-create]').forEach(button => button.addEventListener('click', () => {
+    const level = Number(button.dataset.fontCreate);
+    const spent = state.turnActive && !state.bonusActionReady;
+    attempt(() => model.createSlot(state, level), `Created a ${ordinal(level)}-level slot`, `Created a ${ordinal(level)}-level slot for ${model.slotCost[level]} SP. It ends at your next Long Rest.${spent ? ' Your Bonus Action was already spent this turn.' : ''}`);
+  }));
+  $('#innate-activate')?.addEventListener('click', () => attempt(() => model.activateInnate(state), 'Innate Sorcery', 'Innate Sorcery active for 1 minute: DC +1 and Advantage on Sorcerer spell attacks. One use spent.'));
+  $('#hit-die-spend')?.addEventListener('click', () => {
+    try {
+      const roll = model.rollDice('1d6').dice[0];
+      const result = model.spendHitDie(state, roll);
+      change(result.state, 'Spent a Hit Die');
+      if ($('#hit-die-status')) $('#hit-die-status').textContent = `Rolled ${roll} + ${model.con} CON: healed ${result.healed}. ${result.state.hitDice} Hit Dice left.`;
+    } catch (error) { if ($('#hit-die-status')) $('#hit-die-status').textContent = error.message; }
+  });
+
+  // Dice helper: every d20 Test applies Exhaustion; Advantage and Disadvantage cancel.
+  const d20Rolls = [['Initiative', 2], ['Spell attack', 6, 'attack'], ['CON save', 7, 'concentration'], ['CHA save', 6, 'cunning'], ['WIS save', 0, 'cunning'], ['INT save', -1, 'cunning'], ['DEX save', 2], ['STR save', -1], ['Persuasion', 6], ['Insight', 3], ['Arcana', 2], ['History', 2], ['Perception', 0], ['Stealth', 2], ['Investigation', -1], ['Deception', 3], ['Intimidation', 3], ['Performance', 3]];
+  const damageRolls = [['Fire Bolt', '2d10'], ['Ray of Frost', '2d8'], ['Chromatic Orb 1st', '3d8'], ['Chromatic Orb 2nd', '4d8'], ['Chromatic Orb 3rd', '5d8'], ['Fireball', '8d6'], ['Dragon’s Breath', '3d6'], ['Dagger', '1d4+2'], ['Hit Die', '1d6+4']];
+  const rollModes = { adv: false, dis: false, crit: false };
+  const rollHistory = [];
+  function showRoll(text) {
+    if ($('#roll-result')) $('#roll-result').textContent = text;
+    rollHistory.unshift(text);
+    rollHistory.length = Math.min(rollHistory.length, 8);
+    const list = $('#roll-history');
+    if (list) list.innerHTML = rollHistory.map(line => `<li>${line.replace(/</g, '&lt;')}</li>`).join('');
+    $$('[data-roll-mode]').forEach(button => { rollModes[button.dataset.rollMode] = false; button.setAttribute('aria-pressed', 'false'); });
+  }
+  function doD20(label, mod, tag) {
+    const auto = (tag === 'attack' && state.innateActive) || tag === 'cunning';
+    const adv = auto || rollModes.adv;
+    const mode = adv && rollModes.dis ? 'normal' : adv ? 'adv' : rollModes.dis ? 'dis' : 'normal';
+    const r = model.rollD20(mod, { mode, exhaustion: state.exhaustion });
+    const dice = r.dice.length > 1 ? ` (${mode === 'adv' ? 'advantage' : 'disadvantage'}: ${r.dice.join(', ')})` : '';
+    showRoll(`${label}: ${r.kept}${dice} ${mod < 0 ? '−' : '+'} ${Math.abs(mod)}${r.penalty ? ` ${r.penalty} Exhaustion` : ''} = ${r.total}${r.natural === 20 ? ' · NATURAL 20' : r.natural === 1 ? ' · NATURAL 1' : ''}${tag === 'concentration' ? ' (concentration: beat the DC)' : ''}`);
+  }
+  function doDamage(label, expr) {
+    try {
+      const doubled = rollModes.crit ? expr.replace(/^(\d*)d/, (_, n) => `${(Number(n || 1)) * 2}d`) : expr;
+      const r = model.rollDice(doubled);
+      showRoll(`${label}${rollModes.crit ? ' (critical)' : ''} ${doubled}: ${r.dice.join(' + ')}${r.mod ? ` ${r.mod < 0 ? '−' : '+'} ${Math.abs(r.mod)}` : ''} = ${r.total}`);
+    } catch (error) { showRoll(error.message); }
+  }
+  const rollD20Box = $('#roll-d20');
+  if (rollD20Box) {
+    rollD20Box.innerHTML = d20Rolls.map(([label, mod], index) => `<button type="button" data-d20="${index}">${label} <strong>${mod < 0 ? '−' : '+'}${Math.abs(mod)}</strong>${d20Rolls[index][2] === 'cunning' ? ' <small>Adv</small>' : ''}</button>`).join('');
+    rollD20Box.addEventListener('click', event => {
+      const button = event.target.closest('[data-d20]');
+      if (button) { const [label, mod, tag] = d20Rolls[Number(button.dataset.d20)]; doD20(label, mod, tag); }
+    });
+  }
+  const rollDamageBox = $('#roll-damage');
+  if (rollDamageBox) {
+    rollDamageBox.innerHTML = `<button type="button" data-roll-mode="crit" aria-pressed="false">Critical hit · double dice</button>` + damageRolls.map(([label, expr], index) => `<button type="button" data-damage="${index}">${label} <strong>${expr}</strong></button>`).join('');
+    rollDamageBox.addEventListener('click', event => {
+      const button = event.target.closest('[data-damage]');
+      if (button) { const [label, expr] = damageRolls[Number(button.dataset.damage)]; doDamage(label, expr); }
+    });
+  }
+  $$('[data-roll-mode]').forEach(button => button.addEventListener('click', () => {
+    const mode = button.dataset.rollMode;
+    rollModes[mode] = !rollModes[mode];
+    button.setAttribute('aria-pressed', String(rollModes[mode]));
+  }));
+  $('#roll-custom-go')?.addEventListener('click', () => {
+    const text = $('#roll-custom').value.trim();
+    if (!text) return;
+    const flat = /^d20\s*([+-]\s*\d+)?$/i.exec(text);
+    if (flat) doD20('d20', flat[1] ? Number(flat[1].replace(/\s/g, '')) : 0);
+    else doDamage('Roll', text);
+  });
+  $('#roll-custom')?.addEventListener('keydown', event => { if (event.key === 'Enter') $('#roll-custom-go').click(); });
+
   let refreshOpenCast = null;
   const castDialog = $('#cast-dialog');
   if (castDialog) {
@@ -706,8 +829,9 @@
           if (!defaultVal) defaultVal = 'ritual';
         }
         for (let lvl = meta.level; lvl <= 3; lvl++) {
-          const avail = state.slots[lvl]?.filter(Boolean).length || 0;
-          const total = state.slots[lvl]?.length || 0;
+          const made = state.created?.[lvl] || 0;
+          const avail = (state.slots[lvl]?.filter(Boolean).length || 0) + made;
+          const total = (state.slots[lvl]?.length || 0) + made;
           const suffix = lvl === 1 ? 'st' : lvl === 2 ? 'nd' : 'rd';
           castMethod.innerHTML += `<option value="${lvl}">${lvl}${suffix}-level slot (${avail} of ${total} available)</option>`;
           if (!defaultVal) defaultVal = String(lvl);

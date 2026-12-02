@@ -5,7 +5,16 @@
   const limits = { hp: 47, sp: 5, innate: 2, animals: 3, familiar: 1, hitDice: 5 };
   const concentrations = ['', 'Web', 'Hypnotic Pattern', 'Fly', 'Invisibility', 'Fear', 'Alter Self', 'Dragon’s Breath', 'Detect Magic'];
   function fresh() {
-    return { version: 1, ...limits, slots: { 1: [true, true, true, true], 2: [true, true, true], 3: [true, true] }, concentration: '', innateActive: false, reactionReady: true, restored: false, turnActive: true, actionReady: true, bonusActionReady: true, slotSpentThisTurn: false, kiefSlotSpent: false, gold: null, cowHp: null, cowStatus: 'unknown', savedAt: null };
+    return { version: 1, ...limits, slots: { 1: [true, true, true, true], 2: [true, true, true], 3: [true, true] }, concentration: '', innateActive: false, reactionReady: true, restored: false, turnActive: true, actionReady: true, bonusActionReady: true, slotSpentThisTurn: false, kiefSlotSpent: false, gold: null, cowHp: null, cowStatus: 'unknown', savedAt: null, tempHp: 0, deathSaves: { s: 0, f: 0 }, exhaustion: 0, created: { 1: 0, 2: 0, 3: 0 }, round: 0 };
+  }
+  const con = 4; // Constitution modifier: Hit Die healing
+  const ord = n => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : 'rd'}`;
+  const slotCost = { 1: 2, 2: 3, 3: 5 }; // Font of Magic; every level reachable at Sorcerer 5
+  const hasSlot = (state, level) => state.slots[level].some(Boolean) || state.created[level] > 0;
+  function intField(raw, name, max) {
+    if (raw === undefined) return undefined;
+    if (!Number.isInteger(raw) || raw < 0 || raw > max) throw new Error(`Invalid ${name}`);
+    return raw;
   }
   function normalize(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.version !== 1) throw new Error('Unrecognized session data');
@@ -44,10 +53,25 @@
       if (!['unknown', 'beside', 'away', 'scouting'].includes(raw.cowStatus)) throw new Error('Invalid Mr. Big status');
       state.cowStatus = raw.cowStatus;
     }
+    state.tempHp = intField(raw.tempHp, 'temporary HP', 99) ?? 0;
+    state.exhaustion = intField(raw.exhaustion, 'exhaustion', 6) ?? 0;
+    state.round = intField(raw.round, 'round', 999) ?? 0;
+    if (raw.deathSaves !== undefined) {
+      state.deathSaves = { s: intField(raw.deathSaves?.s, 'death saves', 3), f: intField(raw.deathSaves?.f, 'death saves', 3) };
+      if (state.deathSaves.s === undefined || state.deathSaves.f === undefined) throw new Error('Invalid death saves');
+    }
+    if (raw.created !== undefined) {
+      for (const level of [1, 2, 3]) {
+        const count = intField(raw.created?.[level], 'created slots', 9);
+        if (count === undefined) throw new Error('Invalid created slots');
+        state.created[level] = count;
+      }
+    }
     return state;
   }
+  // A Long Rest ends created slots, temp HP, death saves and one Exhaustion level; gold and Mr. Big notes persist.
   function longRest(state) {
-    return { ...fresh(), gold: state.gold ?? null, cowHp: state.cowHp ?? null, cowStatus: state.cowStatus ?? 'unknown' };
+    return { ...fresh(), gold: state.gold ?? null, cowHp: state.cowHp ?? null, cowStatus: state.cowStatus ?? 'unknown', exhaustion: Math.max(0, (state.exhaustion || 0) - 1) };
   }
   function startTurn(state) {
     return { ...state, turnActive: true, actionReady: true, bonusActionReady: true, slotSpentThisTurn: false, kiefSlotSpent: false, reactionReady: true };
@@ -57,26 +81,115 @@
   }
   function adjust(state, field, delta) {
     if (!(field in limits) || !Number.isInteger(delta)) return state;
-    return { ...state, [field]: Math.max(0, Math.min(limits[field], state[field] + delta)) };
+    const next = { ...state, [field]: Math.max(0, Math.min(limits[field], state[field] + delta)) };
+    return field === 'hp' && next.hp > 0 ? { ...next, deathSaves: { s: 0, f: 0 } } : next;
+  }
+  function setHp(state, hp) {
+    return { ...state, hp, concentration: hp === 0 ? '' : state.concentration, deathSaves: hp > 0 ? { s: 0, f: 0 } : state.deathSaves };
+  }
+  // 2024 temporary HP: they do not stack; keep the higher pool. Healing never restores them.
+  function gainTempHp(state, amount) {
+    if (!Number.isInteger(amount) || amount < 0 || amount > 99) throw new Error('Enter temporary HP from 0 to 99.');
+    return { ...state, tempHp: Math.max(state.tempHp, amount) };
+  }
+  function setExhaustion(state, level) {
+    if (!Number.isInteger(level) || level < 0 || level > 6) throw new Error('Exhaustion is 0 to 6.');
+    return { ...state, exhaustion: level };
+  }
+  // 2024 Exhaustion: each level is −2 to every d20 Test and −5 ft Speed; level 6 is death.
+  function exhaustionEffects(level) {
+    return { d20: -2 * level, speed: Math.max(0, 30 - 5 * level), dead: level >= 6 };
+  }
+  function deathStatus(state) {
+    if (state.hp > 0) return null;
+    return state.deathSaves.f >= 3 ? 'dead' : state.deathSaves.s >= 3 ? 'stable' : 'dying';
+  }
+  // d20 death save: 1 = two failures, 2–9 = one failure, 10–19 = one success, 20 = regain 1 HP.
+  function deathSave(state, roll) {
+    if (state.hp > 0) throw new Error('Death saves are only made at 0 HP.');
+    if (!Number.isInteger(roll) || roll < 1 || roll > 20) throw new Error('A d20 roll is 1 to 20.');
+    const status = deathStatus(state);
+    if (status === 'dead') throw new Error('Kief has died. Resolve this with the DM.');
+    if (status === 'stable') throw new Error('Kief is stable; no more death saves are needed.');
+    if (roll === 20) return { ...state, hp: 1, deathSaves: { s: 0, f: 0 } };
+    let { s, f } = state.deathSaves;
+    if (roll === 1) f += 2; else if (roll < 10) f += 1; else s += 1;
+    return { ...state, deathSaves: { s: Math.min(3, s), f: Math.min(3, f) } };
+  }
+  // Short Rest: spend one Hit Die (d6) and add the CON modifier; the roll is made at the table or by the dice helper.
+  function spendHitDie(state, roll) {
+    if (state.hitDice < 1) throw new Error('No Hit Dice remain.');
+    if (!Number.isInteger(roll) || roll < 1 || roll > 6) throw new Error('A d6 roll is 1 to 6.');
+    if (state.hp === limits.hp) throw new Error('HP is already full.');
+    const healed = Math.min(limits.hp - state.hp, Math.max(1, roll + con));
+    return { state: adjust({ ...state, hitDice: state.hitDice - 1, hp: state.hp + healed }, 'hp', 0), healed };
+  }
+  // Font of Magic: expend a slot for SP equal to its level (no action). Created slots are spent first; they vanish at a Long Rest.
+  function convertSlot(state, level) {
+    if (!slotCost[level]) throw new Error('Choose a 1st, 2nd, or 3rd-level slot.');
+    if (!hasSlot(state, level)) throw new Error(`No ${ord(level)}-level slot to convert.`);
+    if (state.sp + level > limits.sp) throw new Error(`That would exceed the ${limits.sp}-SP maximum.`);
+    const next = { ...state, sp: state.sp + level, slots: { ...state.slots, [level]: [...state.slots[level]] }, created: { ...state.created } };
+    if (next.created[level] > 0) next.created[level]--; else next.slots[level][next.slots[level].lastIndexOf(true)] = false;
+    return next;
+  }
+  // Font of Magic: Bonus Action, spend SP for a slot (2/3/5 SP for 1st/2nd/3rd).
+  function createSlot(state, level) {
+    const cost = slotCost[level];
+    if (!cost) throw new Error('Choose a 1st, 2nd, or 3rd-level slot.');
+    if (state.sp < cost) throw new Error(`A ${ord(level)}-level slot costs ${cost} SP; ${state.sp} remain.`);
+    return { ...state, sp: state.sp - cost, created: { ...state.created, [level]: state.created[level] + 1 }, bonusActionReady: state.turnActive ? false : state.bonusActionReady };
+  }
+  // Innate Sorcery: Bonus Action, spends one of two daily uses, lasts 1 minute (10 rounds).
+  function activateInnate(state) {
+    if (state.innateActive) throw new Error('Innate Sorcery is already active.');
+    if (state.innate < 1) throw new Error('No Innate Sorcery uses remain.');
+    return { ...state, innate: state.innate - 1, innateActive: true, bonusActionReady: state.turnActive ? false : state.bonusActionReady };
+  }
+  // Dice: pure parser plus injectable RNG so rolls are testable. rng(n) returns an integer 1..n.
+  function rng(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + (a[0] % n); }
+  function rollDice(expr, random = rng) {
+    const m = /^\s*(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(expr || '');
+    if (!m) throw new Error('Use a roll like 2d10+3.');
+    const count = Number(m[1] || 1), sides = Number(m[2]), mod = m[3] ? (m[3] === '-' ? -1 : 1) * Number(m[4]) : 0;
+    if (count < 1 || count > 50 || sides < 2 || sides > 1000) throw new Error('Choose 1–50 dice with 2–1000 sides.');
+    const dice = Array.from({ length: count }, () => random(sides));
+    return { dice, mod, total: dice.reduce((a, b) => a + b, 0) + mod };
+  }
+  // A d20 Test: advantage/disadvantage keeps one of two dice; Exhaustion applies its −2 per level.
+  function rollD20(mod, { mode = 'normal', exhaustion = 0 } = {}, random = rng) {
+    const dice = mode === 'normal' ? [random(20)] : [random(20), random(20)];
+    const kept = mode === 'adv' ? Math.max(...dice) : mode === 'dis' ? Math.min(...dice) : dice[0];
+    const penalty = exhaustionEffects(exhaustion).d20;
+    return { dice, kept, mod, penalty, total: kept + mod + penalty, natural: kept === 20 ? 20 : kept === 1 ? 1 : null };
   }
   function restore(state) {
     if (state.restored || state.sp === limits.sp) return state;
     return { ...state, sp: Math.min(limits.sp, state.sp + 2), restored: true };
   }
-  function damage(state, amount) {
+  // Damage empties temporary HP first. Concentration DC uses the full amount rolled. At 0 HP, each hit is a death-save
+  // failure (two on a critical); damage left over beyond 0 that equals max HP is instant death.
+  function damage(state, amount, { crit = false } = {}) {
     if (!Number.isInteger(amount) || amount < 1) throw new Error('Enter positive whole-number damage.');
-    const hp = Math.max(0, state.hp - amount);
+    const absorbed = Math.min(state.tempHp, amount);
+    const through = amount - absorbed;
+    const hp = Math.max(0, state.hp - through);
+    const wasDown = state.hp === 0;
+    const dead = hp === 0 && through - state.hp >= limits.hp;
+    let { s, f } = state.deathSaves;
+    if (hp === 0 && wasDown && through > 0) { if (s >= 3) s = 0; f += crit ? 2 : 1; }
+    if (dead) f = 3;
     const dc = state.concentration && hp > 0 ? Math.min(30, Math.max(10, Math.floor(amount / 2))) : null;
-    return { state: { ...state, hp, concentration: hp === 0 ? '' : state.concentration }, dc,
-      ended: Boolean(state.concentration && hp === 0) };
+    return { state: { ...state, hp, tempHp: state.tempHp - absorbed, deathSaves: { s, f: Math.min(3, f) }, concentration: hp === 0 ? '' : state.concentration }, dc,
+      ended: Boolean(state.concentration && hp === 0), absorbed, dead: dead || f >= 3, deathFailure: hp === 0 && wasDown && through > 0 };
   }
   function guidance(state, situation) {
     const notes = [];
-    const third = state.slots[3].some(Boolean);
+    const third = hasSlot(state, 3);
     if ((situation === 'crowd' || situation === 'caster') && !third) notes.push('No 3rd-level slot remains. Use a cantrip or another available option.');
     if (situation === 'crowd' && !state.sp) notes.push('No SP remains for Careful. Keep allies outside the pattern.');
     if (situation === 'caster' && !state.reactionReady) notes.push('Reaction already spent; Counterspell is unavailable until your next turn.');
-    if (situation === 'ally' && !state.slots[2].some(Boolean) && !third) notes.push('No slot remains for Fly or Invisibility.');
+    if (situation === 'ally' && !hasSlot(state, 2) && !third) notes.push('No slot remains for Fly or Invisibility.');
     if (state.concentration && (situation === 'crowd' || situation === 'ally')) notes.push(`Casting another concentration spell ends ${state.concentration}; agree on that trade first.`);
     if (state.hp === 0) notes.push('At 0 HP: resolve your condition and death saves at the table before acting.');
     return notes.join(' ') || 'Check targets, range, components, and timing at the table. References do not spend resources.';
@@ -145,7 +258,7 @@
         errors.push(msg);
         structuralErrors.push(msg);
       } else {
-        const available = state.slots[slotLevel]?.filter(Boolean).length || 0;
+        const available = (state.slots[slotLevel]?.filter(Boolean).length || 0) + (state.created[slotLevel] || 0);
         if (available < 1 && !override) errors.push(`No ${slotLevel}${slotLevel === 1 ? 'st' : slotLevel === 2 ? 'nd' : 'rd'}-level slot available.`);
       }
     } else {
@@ -218,7 +331,7 @@
     if (!options.override && preview.errors.length > 0) {
       throw new Error(preview.errors[0]);
     }
-    const next = { ...state, slots: { 1: [...state.slots[1]], 2: [...state.slots[2]], 3: [...state.slots[3]] } };
+    const next = { ...state, slots: { 1: [...state.slots[1]], 2: [...state.slots[2]], 3: [...state.slots[3]] }, created: { ...state.created } };
     const parts = [];
 
     if (options.metamagic) parts.push(options.metamagic);
@@ -227,7 +340,10 @@
     const costParts = [];
     if (preview.slotLevel > 0) {
       const idx = next.slots[preview.slotLevel].lastIndexOf(true);
-      if (idx >= 0) {
+      if (next.created[preview.slotLevel] > 0) {
+        next.created[preview.slotLevel]--;
+        costParts.push(`1× ${ord(preview.slotLevel)}-level created slot`);
+      } else if (idx >= 0) {
         next.slots[preview.slotLevel][idx] = false;
         costParts.push(`1× ${preview.slotLevel}${preview.slotLevel === 1 ? 'st' : preview.slotLevel === 2 ? 'nd' : 'rd'}-level slot`);
       } else {
@@ -317,7 +433,7 @@
     }
     return normalize(parsed);
   }
-  const api = { key, limits, concentrations, spells, fresh, normalize, adjust, restore, longRest, damage, guidance, backupUnreadable, validateBackup, previewCast, cast, startTurn, endTurn };
+  const api = { key, limits, con, slotCost, hasSlot, concentrations, spells, fresh, normalize, adjust, setHp, gainTempHp, setExhaustion, exhaustionEffects, deathStatus, deathSave, spendHitDie, convertSlot, createSlot, activateInnate, rollDice, rollD20, restore, longRest, damage, guidance, backupUnreadable, validateBackup, previewCast, cast, startTurn, endTurn };
   if (typeof window !== 'undefined') window.KiefState = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

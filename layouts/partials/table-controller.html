@@ -3,12 +3,24 @@
   <nav class="table-sheet-tabs" aria-label="Controller sections">
     <button type="button" data-controller-tab="resources" aria-pressed="true"><span class="ui-emoji" aria-hidden="true">❤️</span> HP &amp; slots</button>
     <button type="button" data-controller-tab="focus" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">🎯</span> Turn &amp; focus</button>
-    <button type="button" data-controller-tab="abilities" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">🎲</span> Abilities</button>
+    <button type="button" data-controller-tab="roll" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">🎲</span> Roll</button>
+    <button type="button" data-controller-tab="abilities" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">📊</span> Abilities</button>
     <button type="button" data-controller-tab="companion" aria-pressed="false"><span class="ui-emoji" aria-hidden="true">🐮</span> Gold &amp; Mr. Big</button>
   </nav>
   <div class="table-sheet-body">
     <div data-controller-panel="resources">{{ partial "tracker-resources.html" . }}</div>
     <div data-controller-panel="focus" hidden>{{ partial "tracker-focus.html" . }}</div>
+    <div data-controller-panel="roll" hidden>
+      <section class="panel roll-panel" aria-labelledby="roll-title"><h2 id="roll-title" tabindex="-1"><span class="ui-emoji" aria-hidden="true">🎲</span> Roll for Kief</h2>
+        <output id="roll-result" class="roll-result" role="status" aria-live="polite">Tap a roll.</output>
+        <div class="roll-mode" role="group" aria-label="Advantage or disadvantage for the next d20"><button type="button" data-roll-mode="adv" aria-pressed="false">Advantage</button><button type="button" data-roll-mode="dis" aria-pressed="false">Disadvantage</button></div>
+        <p class="fine-print" id="roll-note"></p>
+        <h3>d20 Tests</h3><div class="roll-grid" id="roll-d20"></div>
+        <h3>Damage</h3><div class="roll-grid" id="roll-damage"></div>
+        <div class="controller-field"><label for="roll-custom">Any roll, like 2d6+3</label><div class="controller-input-row"><input id="roll-custom" type="text" inputmode="text" autocomplete="off" placeholder="1d20+5"><button type="button" id="roll-custom-go">Roll</button></div></div>
+        <h3>Recent rolls</h3><ol id="roll-history" class="roll-history"></ol>
+      </section>
+    </div>
     <div data-controller-panel="abilities" hidden>
       <section class="panel"><h2>Abilities &amp; saves</h2><div class="controller-abilities">
         {{ range slice (dict "name" "STR" "score" 8 "mod" "−1" "save" "−1") (dict "name" "DEX" "score" 14 "mod" "+2" "save" "+2") (dict "name" "CON" "score" 18 "mod" "+4" "save" "+7") (dict "name" "INT" "score" 9 "mod" "−1" "save" "−1 · Adv") (dict "name" "WIS" "score" 10 "mod" "+0" "save" "+0 · Adv") (dict "name" "CHA" "score" 16 "mod" "+3" "save" "+6 · Adv") }}
@@ -34,6 +46,7 @@
     <button type="button" data-controller-open="resources" aria-controls="table-sheet" aria-expanded="false"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">❤️</span> HP</span> <span class="dock-detail" id="combat-hp">47/47</span></button>
     <button type="button" data-controller-open="resources" data-controller-target="slots-title" aria-controls="table-sheet" aria-expanded="false"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">🔮</span> Slots</span> <span class="dock-detail" id="dock-slots">4 / 3 / 2</span></button>
     <button type="button" data-controller-open="focus" aria-controls="table-sheet" aria-expanded="false"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">⏳</span> Turn</span> <span class="dock-detail" id="dock-turn-state">Kief</span></button>
+    <button type="button" data-controller-open="roll" aria-controls="table-sheet" aria-expanded="false"><span class="dock-label"><span class="ui-emoji" aria-hidden="true">🎲</span> Roll</span></button>
     <button type="button" id="dock-undo" aria-label="Undo last tracker change" disabled><span class="dock-label"><span class="ui-emoji" aria-hidden="true">↩️</span> Undo</span></button>
   </div>
 </nav>

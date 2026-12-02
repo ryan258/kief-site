@@ -69,7 +69,11 @@ Use Detect Magic and Speak with Animals as rituals when time allows. Shape Water
 
 Long Rest: restore HP to 47, slots to 4/3/2, SP to 5, Hit Dice to 5d6, Innate Sorcery to 2, Speak with Animals to 3 free casts, Find Familiar to 1 free cast; reset Sorcerous Restoration. Starting gear is still pending.
 
-Short Rest can restore up to **2 SP** through Sorcerous Restoration, once per Long Rest.
+Short Rest can restore up to **2 SP** through Sorcerous Restoration, once per Long Rest. Spend Hit Dice (d6 + 4 each) to heal.
+
+**If Kief drops to 0 HP:** death saves on his turn, d20. 10+ succeeds, 9 or less fails, 1 is two failures, 20 is back up with 1 HP. Three of either ends it. Healing at 0 HP ends the saves.
+
+**Out of slots?** Font of Magic: a slot becomes SP for free (no action; 1st = 1 SP, 2nd = 2, 3rd = 3). SP becomes a slot as a Bonus Action (1st 2 SP, 2nd 3 SP, 3rd 5 SP). Made slots vanish at a Long Rest.
 
 > “Everybody breathe. Except you, Mr. Big. You're doing beautifully.”
 

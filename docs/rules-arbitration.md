@@ -108,6 +108,15 @@ Recorded 2026-10-07 from Binyled’s reply relayed by Ryan (11:19 AM; original m
 * **Draconic Hit Point Maximum:** $+1$ HP per Sorcerer level (+5 HP total), giving fixed HP **47** at level 5.
 * **Shield Spell:** Reaction upon being hit or targeted by *Magic Missile*, granting $+5$ AC until the start of Kief's next turn (raising AC to **20**).
 
+### Tracker rules the companion enforces (2024, checked 2026-12-02)
+* **Temporary HP:** damage empties them first; they do not stack (keep the higher amount); healing does not restore them; they last until depleted or a Long Rest. Concentration saves still use the full damage dealt.
+* **Death saves:** at 0 HP roll d20 each turn: 1 = two failures; 2–9 = failure; 10–19 = success; 20 = regain 1 HP. Three successes = Stable; three failures = dead. A hit at 0 HP is a failure (two if a critical hit); damage left over after reaching 0 that equals or exceeds the HP maximum (47) kills outright. Healing at 0 HP ends the saves.
+* **Exhaustion:** each level reduces every D20 Test by 2 and Speed by 5 ft; level 6 is death; a Long Rest removes one level. A death save is a D20 Test, so Exhaustion applies to it.
+* **Hit Dice (Short Rest):** spend a d6, add CON +4, regain that many HP (minimum 1). A Long Rest regains all spent Hit Dice.
+* **Innate Sorcery:** Bonus Action, 1 minute, two uses per Long Rest; Sorcerer spell save DC +1 and Advantage on Sorcerer spell attack rolls.
+* **Created spell slots** from Font of Magic vanish at the end of a Long Rest; the companion spends them before regular slots.
+* Sources: 2024 SRD (5e24srd.com) Sorcerer, damage and healing; D&D Beyond free-rules glossary for Exhaustion and Short Rest.
+
 ---
 
 ## 4. Mr. Big — campaign familiar ruling
